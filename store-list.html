@@ -1884,10 +1884,12 @@ function openClock(s,mode) {
   if (viewDate !== today) return;
   clkStore = s; clkMode = mode;
   // 下班名單直接從「現在在這間店上班中」的人來，不靠員工名單（中途被移出名單的人也能打下班）
-  const list = mode === 'in' ? staff : Object.keys(clockDay(today)).filter(n => { const g = openSeg(today,n); return g && g.s === s; }).sort();
+  // 只有前台用網頁打卡（總頁面「員工管理」標記為前台的人）；其他人照舊按指紋＋「我今天在這裡上班」
+  const fd = staff.filter(n => (((_D && _D.staffPay) || {})[n] || {}).isFrontDesk);
+  const list = mode === 'in' ? (fd.length ? fd : staff) : Object.keys(clockDay(today)).filter(n => { const g = openSeg(today,n); return g && g.s === s; }).sort();
   if (mode === 'out' && !list.length) { toast(L('現在沒有人在這間店上班中','No one is clocked in at this store')); return; }
   setText($('clkTitle'), mode === 'in' ? L(`${storeName(s)} 上班打卡`,`Clock in — ${storeName(s)}`) : L(`${storeName(s)} 下班打卡`,`Clock out — ${storeName(s)}`));
-  setText($('clkHint'), mode === 'in' ? L('選自己的名字。時間就是按下去的時間，之後不能改。','Pick your name. The time is when you tap, and can’t be changed later.') : L('只列出現在在這間店上班中的人。','Only people clocked in at this store are listed.'));
+  setText($('clkHint'), mode === 'in' ? (fd.length ? L('只有前台人員用這裡打卡。選自己的名字，時間就是按下去的時間，之後不能改。','Front desk only. Pick your name — the time is when you tap, and can’t be changed later.') : L('總頁面還沒有標記前台人員，先列出所有人。請到總頁面「員工管理」按「標記為前台」。','No front desk staff marked yet, so everyone is listed. Mark them in the main page’s staff settings.')) : L('只列出現在在這間店上班中的人。','Only people clocked in at this store are listed.'));
   $('clkNames').replaceChildren(...list.map(n => {
     const b = document.createElement('button');
     b.textContent = n;
@@ -2427,7 +2429,7 @@ async function saveCount(s) {
 }
 
 /* ---------- 自動更新：網站換了新版，這裡自己會換，不用重新加主畫面 ---------- */
-const APP_VERSION = '20261202132500';
+const APP_VERSION = '20261202133000';
 let newVersionReady = false;
 function safeToReload() {
   const a = document.activeElement;
