@@ -1415,6 +1415,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   </div>
   <div class="att-summary" id="att-summary"></div>
   <div id="att-store-sum"></div>
+  <div id="att-clock"></div>
   <div id="att-staff-cards"></div>
   <div class="pen-form" style="margin-top:8px;background:var(--warn-bg);border-color:var(--warn-bd)">
     <div class="pen-form-title" style="color:var(--warn)">&#127958; 快速新增請假（全員 / 多人）</div>
@@ -11964,6 +11965,70 @@ async function setShiftBulk(name,store){
   }
   rerenderShiftViews(mo);
 }
+// ── 前台打卡：員工在店務清單（store-list.html）按「上班打卡／下班打卡」，存在 storeList/clock_YYYY-MM，這裡只看不改 ──
+// 格式：{'YYYY-MM-DD': {名字: {段落id: {s:'mv'|'sr', in, inTs, out, outTs}}}}；時間以雲端伺服器時間（inTs/outTs）為準
+var _clockCache = {}, _clockErr = {}, _clockSub = {};
+function loadClockMonth(mo){
+  if(_clockSub[mo]) return;
+  if(!window._db){ setTimeout(function(){ loadClockMonth(mo); }, 1000); return; }
+  _clockSub[mo] = 'starting';
+  import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js').then(function(m){
+    _clockSub[mo] = m.onSnapshot(m.doc(window._db,'storeList','clock_'+mo), function(sn){
+      _clockCache[mo] = sn.exists() ? sn.data({serverTimestamps:'estimate'}) : {};
+      _clockErr[mo] = false;
+      if(mk()===mo){ var pg=document.getElementById('page-att'); if(pg && pg.classList.contains('on')) renderAttClock(); }
+    }, function(e){
+      console.warn('前台打卡讀取失敗',e);
+      _clockErr[mo] = true; _clockSub[mo] = null;
+      if(mk()===mo) renderAttClock();
+      setTimeout(function(){ loadClockMonth(mo); }, 15000);
+    });
+  }).catch(function(e){
+    console.warn('前台打卡讀取失敗',e);
+    _clockErr[mo] = true; _clockSub[mo] = null;
+    setTimeout(function(){ loadClockMonth(mo); }, 15000);
+  });
+}
+function clkTime(g,k){
+  var ts = g[k+'Ts']; var dt = ts && ts.toDate ? ts.toDate() : (g[k] ? new Date(g[k]) : null);
+  return dt && !isNaN(dt) ? dt : null;
+}
+function clkHM(dt){ return dt ? dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) : ''; }
+function renderAttClock(){
+  var el = document.getElementById('att-clock'); if(!el) return;
+  var mo = mk(), all = _clockCache[mo];
+  var head = '<div style="font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.06em;margin:4px 0 8px">⏱ 前台打卡（員工在店務清單打的，自動更新，這裡只看不改）</div>';
+  if(!all){ el.innerHTML = head+'<div style="font-size:12px;color:'+(_clockErr[mo]?'var(--warn)':'var(--sub)')+';margin:0 0 14px">'+(_clockErr[mo]?'讀不到前台打卡記錄，請檢查網路，15 秒後會自動再試。':'讀取前台打卡記錄中…')+'</div>'; return; }
+  var today = todayLocal(), DAYS=['日','一','二','三','四','五','六'];
+  var people = {};
+  Object.keys(all).sort().forEach(function(d){
+    var day = all[d] || {};
+    Object.keys(day).forEach(function(n){
+      var segs = Object.keys(day[n]||{}).map(function(k){ return day[n][k]; })
+        .filter(function(g){ return g && g.in; })
+        .sort(function(a,b){ return clkTime(a,'in') - clkTime(b,'in'); });
+      if(segs.length) (people[n] = people[n] || []).push([d,segs]);
+    });
+  });
+  var names = Object.keys(people).sort();
+  if(!names.length){ el.innerHTML = head+'<div style="font-size:12px;color:var(--faint);margin:0 0 14px">這個月還沒有前台打卡記錄。</div>'; return; }
+  var tag = function(st){ var c = st==='sr' ? 'var(--sr)' : 'var(--mv)'; return '<span style="display:inline-block;min-width:26px;text-align:center;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:'+c+';color:#fff;margin-right:6px">'+(st==='sr'?'SR':'MV')+'</span>'; };
+  el.innerHTML = head + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:18px">' + names.map(function(n){
+    var color = (typeof getStaffColor==='function' ? getStaffColor(n).hex : 'var(--text)');
+    var rows = people[n].slice().reverse().map(function(x){
+      var d = x[0], segs = x[1], dt = new Date(d+'T12:00:00');
+      var parts = segs.map(function(g){
+        var out = g.out ? clkHM(clkTime(g,'out')) : (d < today ? '<b style="color:var(--warn)">沒打下班</b>' : '<b style="color:var(--ok)">上班中</b>');
+        return '<div style="white-space:nowrap">'+tag(g.s)+clkHM(clkTime(g,'in'))+' – '+out+'</div>';
+      }).join('');
+      return '<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px">'+
+        '<div style="min-width:62px;color:'+(d===today?'var(--text)':'var(--sub)')+';font-weight:'+(d===today?'700':'500')+'">'+(+d.slice(5,7))+'/'+(+d.slice(8))+'（'+DAYS[dt.getDay()]+'）</div>'+
+        '<div style="display:flex;flex-direction:column;gap:2px">'+parts+'</div></div>';
+    }).join('');
+    return '<div style="background:var(--white);border:1px solid var(--border);border-left:4px solid '+color+';border-radius:8px;padding:10px 12px">'+
+      '<div style="font-weight:700;font-size:14px;margin-bottom:4px">'+escH(n)+'</div>'+rows+'</div>';
+  }).join('') + '</div>';
+}
 function alertBox(msg){ try{ alert(msg); }catch(e){ console.warn(msg); } }
 // 各店工時：以打卡時數為準，再看那天在店務清單按的是哪家店
 function renderAttStoreSum(){
@@ -12152,6 +12217,8 @@ function calLaborHtml(dateStr){
 }
 function renderAttPage(){
   loadShiftMonth(mk());
+  loadClockMonth(mk());
+  renderAttClock();
   renderBulkLeaveStaff();
   var sub=document.getElementById('att-sub');
   if(sub)sub.textContent=cur.toLocaleDateString('zh-TW',{year:'numeric',month:'long'});

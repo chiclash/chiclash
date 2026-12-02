@@ -22,7 +22,7 @@ input,select{font-size:16px}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--c,var(--ink));outline-offset:1px}
 [hidden]{display:none!important}
-.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.wrap{max-width:2400px;margin:0 auto;padding:0 clamp(16px,2vw,40px)} /* 跟著螢幕變寬，不再卡在 1200px */
 
 /* 頂部 */
 .hero{display:flex;align-items:center;gap:12px;padding:calc(20px + env(safe-area-inset-top)) 0 4px;position:relative;flex-wrap:wrap}
@@ -266,18 +266,48 @@ dialog h2{font-size:17px;font-weight:700;margin-bottom:12px}
 .s-clean .row.done .m{font-size:11px}
 .s-clean .row.done .cwho{min-height:26px;font-size:12px;max-width:84px;border-color:transparent;background:transparent;color:var(--sub)}
 /* 本月打掃的人 */
-.crew{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--white);border:1px solid var(--border)}
+.crew{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-bottom:10px;padding:6px 10px;border-radius:8px;background:var(--white);border:1px solid var(--border)}
 .crew-l{font-size:13px;color:var(--sub);font-weight:600}
-.crew-n{flex:1;min-width:0;font-size:16px;font-weight:700;color:var(--c,var(--ink))}
-.crew-n.none{font-size:14px;font-weight:400;color:var(--faint)}
-.crew-b{flex:none}
+.crew-n{flex:1;min-width:0;font-size:13px;font-weight:600;line-height:1.35;color:var(--c,var(--ink))}
+.crew-n.none{font-size:13px;font-weight:400;color:var(--faint)}
+.crew-b{flex:none;font-size:12px;min-height:28px;padding:0 4px}
+.crew-b:focus:not(:focus-visible){outline:none}
 .tplrow .mv{width:34px;height:40px;color:var(--sub);flex:none}
 .tplrow .mv:disabled{opacity:.25}
 html[lang=en] .add .i-days,html[lang=en] .tplrow .tdays{width:124px}
 html[lang=en] .add .i-due{width:112px}
 html[lang=en] .total small::after{content:': '}
+.clk-btns{display:flex;gap:8px;margin-top:10px}
+.clk-btns .btn{flex:1;min-height:46px;font-size:16px}
+.clk-in{background:var(--ok)!important}
+.clk-out{background:var(--white)!important;color:var(--ink)!important;border:1.5px solid var(--border2)!important}
+.clk-row{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border)}
+.clk-row:last-child{border-bottom:0}
+.clk-row .cn{font-weight:700;min-width:64px}
+.clk-row .cs{flex:1;min-width:0;font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:2px 10px}
+.clk-row .cs span{white-space:nowrap}
+.clk-row .cs .open{color:var(--ok);font-weight:700}
+.clk-row .cs .miss{color:var(--warn);font-weight:700}
+.clk-row .ct{flex:none;font-size:14px;font-weight:700;white-space:nowrap}
+.clk-sum{font-size:13px;margin-top:8px}
+.names button.busy{border-style:dashed;color:var(--sub)}
+.names button small{display:block;font-size:11px;font-weight:500;color:var(--ok)}
+.hrs{max-height:60vh;overflow:auto;margin-bottom:12px}
+.hrs .hp{padding:10px 0;border-bottom:1px solid var(--border)}
+.hrs .hp:last-child{border-bottom:0}
+.hrs .hh{display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+.hrs .hd{display:flex;gap:10px;font-size:13px;color:var(--sub);padding:2px 0}
+.hrs .hd b{min-width:74px;color:var(--ink);font-weight:600}
+.hrs .hd i{margin-left:auto;font-style:normal;color:var(--ink);white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:500;z-index:20;max-width:90vw}
 
+/* 中等寬度（筆電、iPad 橫放）：月曆欄窄一點，讓兩間店有更多空間 */
+@media (min-width:861px) and (max-width:1279px){
+  .layout{grid-template-columns:250px minmax(0,1fr);gap:14px}
+  .parts{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .add .field{min-width:140px}
+}
+@media (min-width:1600px){ .layout{grid-template-columns:320px minmax(0,1fr);gap:24px} }
 @media (max-width:860px){
   .layout{display:block;margin-top:6px}
   .content .strip{display:block}
@@ -363,6 +393,17 @@ html[lang=en] .total small::after{content:': '}
   <div class="names" id="whoNames"></div>
   <div class="hint" data-en="Names with a gray dashed border already checked in at another store today.">灰色虛線的人今天已經在另一間店按過了。</div>
   <div class="foot"><button class="btn line" id="whoCancel" data-en="Cancel">取消</button></div>
+</dialog>
+<dialog id="clkDlg" aria-labelledby="clkTitle">
+  <h2 id="clkTitle"></h2>
+  <div class="names" id="clkNames"></div>
+  <div class="hint" id="clkHint"></div>
+  <div class="foot"><button class="btn line" id="clkCancel" data-en="Cancel">取消</button></div>
+</dialog>
+<dialog id="hrsDlg" aria-labelledby="hrsTitle">
+  <h2 id="hrsTitle"></h2>
+  <div class="hrs" id="hrsBody"></div>
+  <div class="foot"><button class="btn" id="hrsClose" data-en="Close">關閉</button></div>
 </dialog>
 <dialog id="crewDlg" aria-labelledby="crewTitle">
   <h2 id="crewTitle"></h2>
@@ -480,6 +521,7 @@ let storeCfg = {};
 let connected = false;
 let shopping = {};
 let shopAlias = {};   // 同事自己連起來的「這兩個是同一樣」：{名字: 對應到的名字}
+const clocks = {}, clockSubs = {}; // 前台打卡，每月一份：{'YYYY-MM-DD': {名字: {段落id: {s:店, in, inTs, out, outTs}}}}
 const shifts = {}, shiftSubs = {}; // 每月一份：{'YYYY-MM-DD': {名字: {店: 按的時間}}}
 const data = {};
 let _D = null;      // 主系統資料（每日記帳只讀目前看的月份）
@@ -505,6 +547,7 @@ const refOf = {
   shop: () => fs.doc(db,'storeList','shopping'),
   catalog: () => fs.doc(db,'storeList','catalog'),
   shifts: mo => fs.doc(db,'storeList',`shifts_${mo}`),
+  clock: mo => fs.doc(db,'storeList',`clock_${mo}`),
   main: () => fs.doc(db,'chic lash','data')
 };
 function showDbError(e) {
@@ -760,11 +803,20 @@ function watchShifts(mo) {
     render();
   }, showDbError);
 }
+function watchClock(mo) {
+  if (clockSubs[mo]) return;
+  clockSubs[mo] = fs.onSnapshot(refOf.clock(mo), snap => {
+    clocks[mo] = snap.exists() ? snap.data({serverTimestamps:'estimate'}) : {};
+    render();
+  }, showDbError);
+}
 function watchDates() {
   stores().forEach(({id}) => ensureStore(id));
   if (!fs) return;
   watchShifts(today.slice(0,7));
   watchShifts(viewDate.slice(0,7));
+  watchClock(today.slice(0,7));
+  watchClock(viewDate.slice(0,7));
   stores().forEach(({id}) => {
     const box = data[id];
     watchChecks(id,today);
@@ -1163,8 +1215,20 @@ function makePart(id) {
         <button class="btn w-add">＋ ${L('我今天在這裡上班','I’m working here today')}</button>
       </div>
     </section>
+    <section class="sec s-clock">
+      <h3><span class="num">2</span>⏱ ${L('前台打卡','Front desk clock')}<small class="kcount"></small></h3>
+      <div class="panel">
+        <div class="list clk"></div>
+        <div class="none k-none" hidden></div>
+        <div class="clk-btns">
+          <button class="btn clk-in">${L('上班打卡','Clock in')}</button>
+          <button class="btn clk-out">${L('下班打卡','Clock out')}</button>
+        </div>
+        <button class="link clk-sum">${L('本月打卡記錄','This month’s records')}</button>
+      </div>
+    </section>
     <section class="sec">
-      <h3><span class="num">2</span>${L('當日事項','Tasks & reminders')}<small class="tcount"></small></h3>
+      <h3><span class="num">3</span>${L('當日事項','Tasks & reminders')}<small class="tcount"></small></h3>
       <div class="panel">
       <div class="add q-task">
         <input class="field i-task" placeholder="${L('新增事項或提醒','Add a task or reminder')}" maxlength="300" autocomplete="off" aria-label="${L('新增事項','Add task')}">
@@ -1178,7 +1242,7 @@ function makePart(id) {
       </div>
     </section>
     <section class="sec">
-      <h3><span class="num">3</span>${L('固定事項','Routine tasks')}<small class="dcount"></small></h3>
+      <h3><span class="num">4</span>${L('固定事項','Routine tasks')}<small class="dcount"></small></h3>
       <div class="panel">
       <div class="add q-daily">
         <input class="field i-daily" placeholder="${L('新增固定要做的事','Add a routine task')}" maxlength="120" autocomplete="off" aria-label="${L('新增固定事項','Add routine task')}">
@@ -1190,7 +1254,7 @@ function makePart(id) {
       </div>
     </section>
     <section class="sec s-clean">
-      <h3><span class="num">4</span>🧹 ${L('每月打掃','Monthly cleaning')}<small class="ccount"></small></h3>
+      <h3><span class="num">5</span>🧹 ${L('每月打掃','Monthly cleaning')}<small class="ccount"></small></h3>
       <div class="panel">
       <div class="crew"><span class="crew-l"></span><span class="crew-n"></span><button class="link crew-b">${L('選人','Pick')}</button></div>
       <div class="list clean"></div>
@@ -1204,7 +1268,7 @@ function makePart(id) {
       </div>
     </section>
     <section class="sec">
-      <h3><span class="num">5</span>${L('點鈔：數清楚後按「存入記錄」','Cash count: count it, then tap “Save count”')}</h3>
+      <h3><span class="num">6</span>${L('點鈔：數清楚後按「存入記錄」','Cash count: count it, then tap “Save count”')}</h3>
       <div class="panel">
       <div class="c-future none" hidden>${L('當天才能點鈔','Cash can only be counted on the day')}</div>
       <div class="c-form">
@@ -1220,7 +1284,7 @@ function makePart(id) {
       </div>
     </section>
     <section class="sec s-shop">
-      <h3><span class="num">6</span>🛒 ${L('要買的東西','To buy')}<small class="scount"></small></h3>
+      <h3><span class="num">7</span>🛒 ${L('要買的東西','To buy')}<small class="scount"></small></h3>
       <div class="panel">
       <div class="list shoplist"></div>
       <div class="add" style="margin-top:8px">
@@ -1322,6 +1386,7 @@ function renderPart(s) {
 
 
   renderWho(id,el,d,past,future);
+  renderClock(id,el,d,past,future);
   renderShopPart(id,el);
 
   /* daily */
@@ -1775,6 +1840,126 @@ function renderWho(id,el,d,past,future) {
   setText(none, past ? L('這天沒有人按名字','Nobody checked in this day') : L('還沒有人按。上班的人按下面的按鈕，選自己的名字。','Nobody yet. If you’re working, tap the button below and pick your name.'));
   el.querySelector('.w-add').hidden = past;
 }
+/* ---------- 前台打卡：時間一律用按下去那一刻的雲端伺服器時間，不能手動改 ---------- */
+const clockDay = d => (clocks[d.slice(0,7)]||{})[d] || {};
+const tOf = (g,k) => { const ts = g[k+'Ts']; if (ts && ts.toDate) return ts.toDate(); return g[k] ? new Date(g[k]) : null; };
+const segsOf = (d,n,s) => Object.entries((clockDay(d)[n])||{}).map(([id,g]) => ({id,...g}))
+  .filter(g => g.in && (!s || g.s === s)).sort((a,b) => tOf(a,'in') - tOf(b,'in'));
+const openSeg = (d,n) => segsOf(d,n).find(g => !g.out);
+const hm = dt => clock(dt.toISOString());
+function renderClock(id,el,d,past,future) {
+  const sec = el.querySelector('.s-clock');
+  sec.hidden = future;
+  if (future) return;
+  const day = clockDay(d);
+  const names = Object.keys(day).filter(n => segsOf(d,n,id).length)
+    .sort((a,b) => tOf(segsOf(d,a,id)[0],'in') - tOf(segsOf(d,b,id)[0],'in'));
+  let working = 0;
+  syncList(el.querySelector('.clk'),names,n => n,() => {
+    const r = document.createElement('div');
+    r.className = 'clk-row';
+    r.innerHTML = '<span class="cn"></span><span class="cs"></span>';
+    return r;
+  },(r,n) => {
+    const segs = segsOf(d,n,id);
+    setText(r.querySelector('.cn'),n);
+    const cs = r.querySelector('.cs');
+    cs.replaceChildren(...segs.map(g => {
+      const sp = document.createElement('span');
+      sp.append(hm(tOf(g,'in')) + ' – ');
+      if (g.out) sp.append(hm(tOf(g,'out')));
+      else { const b = document.createElement('b'); b.className = past ? 'miss' : 'open'; b.textContent = past ? L('沒打下班','No clock-out') : L('上班中','Working'); sp.append(b); }
+      return sp;
+    }));
+    if (!past && segs.some(g => !g.out)) working++;
+  });
+  setText(el.querySelector('.kcount'), working ? L(`${working} 人上班中`,`${working} working`) : '');
+  const none = el.querySelector('.k-none');
+  none.hidden = names.length > 0;
+  setText(none, past ? L('這天沒有人打卡','No one clocked in this day') : L('還沒有人打卡。上班時按「上班打卡」，選自己的名字。','No one yet. Tap “Clock in” and pick your name.'));
+  el.querySelector('.clk-btns').hidden = past;
+}
+let clkStore = '', clkMode = 'in';
+function openClock(s,mode) {
+  if (viewDate !== today) return;
+  clkStore = s; clkMode = mode;
+  // 下班名單直接從「現在在這間店上班中」的人來，不靠員工名單（中途被移出名單的人也能打下班）
+  const list = mode === 'in' ? staff : Object.keys(clockDay(today)).filter(n => { const g = openSeg(today,n); return g && g.s === s; }).sort();
+  if (mode === 'out' && !list.length) { toast(L('現在沒有人在這間店上班中','No one is clocked in at this store')); return; }
+  setText($('clkTitle'), mode === 'in' ? L(`${storeName(s)} 上班打卡`,`Clock in — ${storeName(s)}`) : L(`${storeName(s)} 下班打卡`,`Clock out — ${storeName(s)}`));
+  setText($('clkHint'), mode === 'in' ? L('選自己的名字。時間就是按下去的時間，之後不能改。','Pick your name. The time is when you tap, and can’t be changed later.') : L('只列出現在在這間店上班中的人。','Only people clocked in at this store are listed.'));
+  $('clkNames').replaceChildren(...list.map(n => {
+    const b = document.createElement('button');
+    b.textContent = n;
+    const g = openSeg(today,n);
+    if (g) {
+      const sm = document.createElement('small');
+      sm.textContent = g.s === s ? L(`${hm(tOf(g,'in'))} 上班中`,`In since ${hm(tOf(g,'in'))}`) : L(`在 ${storeName(g.s)} 上班中`,`Working at ${storeName(g.s)}`);
+      b.append(sm);
+      if (mode === 'in') b.classList.add('busy');
+    }
+    b.onclick = () => { $('clkDlg').close(); punch(s,n,mode); };
+    return b;
+  }));
+  $('clkDlg').showModal();
+}
+$('clkCancel').onclick = () => $('clkDlg').close();
+async function punch(s,n,mode) {
+  if (viewDate !== today || !needDb()) return;
+  const d = today, mo = d.slice(0,7), now = new Date();
+  const g = openSeg(d,n);
+  if (mode === 'in') {
+    if (g) { toast(g.s === s ? L(`${n} 已經在上班中（${hm(tOf(g,'in'))} 打卡）`,`${n} is already clocked in (since ${hm(tOf(g,'in'))})`) : L(`${n} 還在 ${storeName(g.s)} 上班中，請先在那邊打下班`,`${n} is still clocked in at ${storeName(g.s)} — clock out there first`)); return; }
+    if (!await confirmIt(L(`${n} 上班打卡，${hm(now)}？`,`Clock in ${n} at ${hm(now)}?`))) return;
+    // 確認視窗開著的時候，別台可能已經幫她打過了：按確定那一刻再檢查一次
+    const g2 = openSeg(d,n);
+    if (g2) { toast(L(`${n} 剛剛已經在${g2.s === s ? '這裡' : ' '+storeName(g2.s)+' '}打過上班了（${hm(tOf(g2,'in'))}）`,`${n} was just clocked in${g2.s === s ? '' : ' at '+storeName(g2.s)} (${hm(tOf(g2,'in'))})`)); return; }
+    if (!needDb()) return;
+    write(fs.setDoc(refOf.clock(mo),{[d]:{[n]:{[uid()]:{s,in:new Date().toISOString(),inTs:fs.serverTimestamp()}}}},{merge:true})).catch(()=>{});
+    toast(L(`${n} 上班 ${hm(new Date())}`,`${n} clocked in at ${hm(new Date())}`));
+  } else {
+    if (!g || g.s !== s) { toast(L(`${n} 現在沒有在這間店上班中`,`${n} isn’t clocked in here`)); return; }
+    if (!await confirmIt(L(`${n} 下班打卡，${hm(now)}？（${hm(tOf(g,'in'))} 上班）`,`Clock out ${n} at ${hm(now)}? (In at ${hm(tOf(g,'in'))})`))) return;
+    const g2 = ((clockDay(d)[n])||{})[g.id];
+    if (!g2 || g2.out) { toast(L(`${n} 這段剛剛已經打過下班了`,`${n} was just clocked out`)); return; }
+    if (!needDb()) return;
+    write(fs.setDoc(refOf.clock(mo),{[d]:{[n]:{[g.id]:{out:new Date().toISOString(),outTs:fs.serverTimestamp()}}}},{merge:true})).catch(()=>{});
+    toast(L(`${n} 下班 ${hm(new Date())}`,`${n} clocked out at ${hm(new Date())}`));
+  }
+}
+// 本月打卡記錄：照人列出每天的時段（只顯示時間，不加總）
+function openHours(s) {
+  const mo = viewDate.slice(0,7), [y,m] = mo.split('-').map(Number);
+  watchClock(mo);
+  setText($('hrsTitle'),L(`${storeName(s)} ${m}月打卡記錄`,`${storeName(s)} clock records — ${new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}`));
+  const all = clocks[mo] || {};
+  const people = {};
+  Object.keys(all).sort().forEach(d => Object.keys(all[d]||{}).forEach(n => {
+    const segs = segsOf(d,n,s);
+    if (segs.length) (people[n] = people[n] || []).push([d,segs]);
+  }));
+  const body = $('hrsBody');
+  const names = Object.keys(people).sort();
+  if (!names.length) { const e = document.createElement('div'); e.className = 'none'; e.textContent = L('這個月還沒有打卡記錄','No clock records this month'); body.replaceChildren(e); }
+  else body.replaceChildren(...names.map(n => {
+    const box = document.createElement('div'); box.className = 'hp';
+    let miss = 0;
+    const lines = people[n].map(([d,segs]) => {
+      const row = document.createElement('div'); row.className = 'hd';
+      const b = document.createElement('b'); b.textContent = dayLabel(d);
+      const sp = document.createElement('span');
+      sp.textContent = segs.map(g => hm(tOf(g,'in')) + '–' + (g.out ? hm(tOf(g,'out')) : (d < today ? L('沒打下班','no out') : L('上班中','working')))).join(', ');
+      if (d < today && segs.some(g => !g.out)) { miss++; sp.style.color = 'var(--warn)'; }
+      row.append(b,sp); return row;
+    });
+    const h = document.createElement('div'); h.className = 'hh';
+    const a = document.createElement('span'); a.textContent = n;
+    const t = document.createElement('span'); t.style.cssText = 'font-size:13px;color:var(--warn)'; t.textContent = miss ? L(`${miss} 天沒打下班`,`${miss} day${miss>1?'s':''} missing clock-out`) : '';
+    h.append(a,t); box.append(h,...lines); return box;
+  }));
+  $('hrsDlg').showModal();
+}
+$('hrsClose').onclick = () => $('hrsDlg').close();
 let whoStore = 'mv';
 function openWho(s) {
   whoStore = s;
@@ -2034,6 +2219,9 @@ $('parts').addEventListener('click', async e => {
   const chip = e.target.closest('.chip');
   if (chip) return toggleShift(s,chip.dataset.key);
   if (e.target.matches('.w-add')) return openWho(s);
+  if (e.target.matches('.clk-in')) return openClock(s,'in');
+  if (e.target.matches('.clk-out')) return openClock(s,'out');
+  if (e.target.matches('.clk-sum')) return openHours(s);
   if (e.target.matches('.b-task')) return addTask(s);
   if (e.target.matches('.b-shop')) return addShopFrom(s);
   if (e.target.matches('.b-daily')) return addDaily(s);
@@ -2239,7 +2427,7 @@ async function saveCount(s) {
 }
 
 /* ---------- 自動更新：網站換了新版，這裡自己會換，不用重新加主畫面 ---------- */
-const APP_VERSION = '20261202113500';
+const APP_VERSION = '20261202132500';
 let newVersionReady = false;
 function safeToReload() {
   const a = document.activeElement;
