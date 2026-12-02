@@ -251,6 +251,9 @@ dialog h2{font-size:17px;font-weight:700;margin-bottom:12px}
 .tplrow{display:flex;align-items:center;gap:2px;padding:4px 0}
 .tplrow .mv{width:34px;height:40px;color:var(--sub);flex:none}
 .tplrow .mv:disabled{opacity:.25}
+html[lang=en] .add .i-days,html[lang=en] .tplrow .tdays{width:124px}
+html[lang=en] .add .i-due{width:112px}
+html[lang=en] .total small::after{content:': '}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:500;z-index:20;max-width:90vw}
 
 @media (max-width:860px){
@@ -284,87 +287,88 @@ dialog h2{font-size:17px;font-weight:700;margin-bottom:12px}
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="brand">CHIC LASH · 店務清單</div>
-    <button class="datebtn" id="dateBtn" aria-expanded="false" aria-label="選擇日期"><span id="dateLabel"></span><span id="dateSub"></span></button>
+    <div class="brand" data-en="CHIC LASH · STORE LIST">CHIC LASH · 店務清單</div>
+    <button class="datebtn" id="dateBtn" aria-expanded="false" aria-label="選擇日期" data-en-aria="Pick a date"><span id="dateLabel"></span><span id="dateSub"></span></button>
     <div class="hero-r">
-      <button class="plain" id="goToday">回到今天</button>
-      <button class="plain" id="calBtn">📅 月曆</button>
+      <button class="plain" id="goToday" data-en="Today">回到今天</button>
+      <button class="plain" id="calBtn" data-en="📅 Calendar">📅 月曆</button>
       <span class="sync" id="sync" role="status" aria-live="polite"></span>
+      <button class="plain" id="langBtn"></button>
       <button class="who empty" id="who">選名字</button>
     </div>
   </header>
   <div class="layout">
-  <aside class="side" id="side" aria-label="月曆">
+  <aside class="side" id="side" aria-label="月曆" data-en-aria="Calendar">
     <div class="calbox">
       <div class="cal-head">
-        <button class="arrow" id="calPrev" aria-label="上個月">←</button>
+        <button class="arrow" id="calPrev" aria-label="上個月" data-en-aria="Previous month">←</button>
         <b id="calTitle"></b>
-        <button class="arrow" id="calNext" aria-label="下個月">→</button>
+        <button class="arrow" id="calNext" aria-label="下個月" data-en-aria="Next month">→</button>
       </div>
       <div class="cal" id="cal"></div>
       <div class="legend" id="legend"></div>
-      <button class="plain caltoday" id="calToday">回到今天</button>
+      <button class="plain caltoday" id="calToday" data-en="Back to today">回到今天</button>
     </div>
   </aside>
   <div class="content">
   <div class="strip">
     <div class="weekrow">
-      <button class="arrow" id="dayPrev" aria-label="前一週">←</button>
+      <button class="arrow" id="dayPrev" aria-label="前一週" data-en-aria="Previous week">←</button>
       <div class="week" id="week"></div>
-      <button class="arrow" id="dayNext" aria-label="下一週">→</button>
+      <button class="arrow" id="dayNext" aria-label="下一週" data-en-aria="Next week">→</button>
     </div>
     <div class="tabs" id="tabs" role="tablist"></div>
   </div>
   <div class="banner" id="banner" role="alert" hidden></div>
-  <section class="up" id="up" hidden><h3><span>⏰ 接下來的提醒</span><small>點日期可以跳過去</small></h3><div id="upList"></div></section>
+  <section class="up" id="up" hidden><h3><span data-en="⏰ Coming up">⏰ 接下來的提醒</span><small data-en="Tap a date to jump there">點日期可以跳過去</small></h3><div id="upList"></div></section>
   <main class="parts" id="parts"></main>
-  <button class="addpart" id="addStore">＋ 新增店</button>
+  <button class="addpart" id="addStore" data-en="＋ Add store">＋ 新增店</button>
   </div>
   </div>
 </div>
 
 <dialog id="nameDlg" aria-labelledby="nameTitle">
-  <h2 id="nameTitle">你是誰？ Who's working?</h2>
+  <h2 id="nameTitle" data-en="Who’s working?">你是誰？ Who's working?</h2>
   <div class="names" id="names"></div>
   <div class="addrow">
-    <input class="field" id="otherName" placeholder="其他名字 Other name" maxlength="30" autocomplete="off" aria-label="其他名字">
-    <button class="btn line" id="otherUse">使用</button>
+    <input class="field" id="otherName" placeholder="其他名字 Other name" data-en-ph="Other name" maxlength="30" autocomplete="off" aria-label="其他名字" data-en-aria="Other name">
+    <button class="btn line" id="otherUse" data-en="Use">使用</button>
   </div>
-  <div class="foot"><button class="btn line" id="nameCancel">取消</button></div>
+  <div class="foot"><button class="btn line" id="nameCancel" data-en="Cancel">取消</button></div>
 </dialog>
 <dialog id="whoDlg" aria-labelledby="whoTitle">
   <h2 id="whoTitle"></h2>
   <div class="names" id="whoNames"></div>
-  <div class="hint">灰色虛線的人今天已經在另一間店按過了。</div>
-  <div class="foot"><button class="btn line" id="whoCancel">取消</button></div>
+  <div class="hint" data-en="Names with a gray dashed border already checked in at another store today.">灰色虛線的人今天已經在另一間店按過了。</div>
+  <div class="foot"><button class="btn line" id="whoCancel" data-en="Cancel">取消</button></div>
 </dialog>
 <dialog id="linkDlg" aria-labelledby="linkTitle">
   <h2 id="linkTitle"></h2>
-  <div class="hint" style="margin:-6px 0 10px">選一樣以前買過或出庫紀錄裡的，以後這兩個名字就算同一樣東西（兩間店都適用）。</div>
-  <input class="field" id="linkQ" placeholder="搜尋…" autocomplete="off" aria-label="搜尋以前買過的東西">
+  <div class="hint" style="margin:-6px 0 10px" data-en="Pick something bought before or from the stock-out records. After that, both names count as the same item (for both stores).">選一樣以前買過或出庫紀錄裡的，以後這兩個名字就算同一樣東西（兩間店都適用）。</div>
+  <input class="field" id="linkQ" placeholder="搜尋…" data-en-ph="Search…" autocomplete="off" aria-label="搜尋以前買過的東西" data-en-aria="Search past items">
   <div class="sug linklist" id="linkList"></div>
-  <div class="foot"><button class="btn line" id="linkOff" hidden>取消連結</button><button class="btn line" id="linkCancel">關閉</button></div>
+  <div class="foot"><button class="btn line" id="linkOff" data-en="Unlink" hidden>取消連結</button><button class="btn line" id="linkCancel" data-en="Close">關閉</button></div>
 </dialog>
 <dialog id="tplDlg" aria-labelledby="tplTitle">
   <h2 id="tplTitle"></h2>
   <div id="tplList"></div>
   <button class="btn line" id="tplCopy" style="width:100%" hidden></button>
-  <div class="foot"><button class="btn" id="tplClose">完成</button></div>
+  <div class="foot"><button class="btn" id="tplClose" data-en="Done">完成</button></div>
 </dialog>
 <dialog id="storeDlg" aria-labelledby="storeTitle">
-  <h2 id="storeTitle">新增店 Add store</h2>
-  <input class="field" id="storeName" maxlength="40" autocomplete="off" placeholder="店名 Store name" aria-label="店名">
-  <div class="hint">新的店有自己的清單和點鈔紀錄，但不會連到主系統的現金櫃。</div>
+  <h2 id="storeTitle" data-en="Add store">新增店 Add store</h2>
+  <input class="field" id="storeName" maxlength="40" autocomplete="off" placeholder="店名 Store name" data-en-ph="Store name" aria-label="店名" data-en-aria="Store name">
+  <div class="hint" data-en="A new store has its own lists and cash counts, but is not linked to the main system’s cash drawer.">新的店有自己的清單和點鈔紀錄，但不會連到主系統的現金櫃。</div>
   <div class="foot">
-    <button class="btn line" id="storeCancel">取消</button>
-    <button class="btn" id="storeOk">新增</button>
+    <button class="btn line" id="storeCancel" data-en="Cancel">取消</button>
+    <button class="btn" id="storeOk" data-en="Add">新增</button>
   </div>
 </dialog>
 <dialog id="confirmDlg">
   <h2 id="confirmText"></h2>
   <div class="foot">
-    <button class="btn line" id="confirmNo">取消</button>
-    <button class="btn" id="confirmYes">確定</button>
+    <button class="btn line" id="confirmNo" data-en="Cancel">取消</button>
+    <button class="btn" id="confirmYes" data-en="OK">確定</button>
   </div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -374,6 +378,25 @@ const FB = 'https://www.gstatic.com/firebasejs/10.12.0/';
 const LINKED = {mv:'Mill Valley',sr:'San Rafael'}; // 這兩間連到主系統現金櫃
 const CD_DENOMS = [1,5,10,20,50,100];              // 和主系統現金櫃相同的面額
 const WEEK = ['日','一','二','三','四','五','六'];
+// 中文 / English：每台裝置自己記住；英文模式只翻介面，店員輸入的事項、品名、名字不翻
+const EN = (() => { try { return JSON.parse(localStorage.getItem('sl.lang')) === 'en'; } catch { return false; } })();
+const L = (zh,en) => EN ? en : zh;
+const WEEK_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const WEEK_LONG = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const wk = i => EN ? WEEK_EN[i] : WEEK[i];
+const ord = n => n + ((n%100 >= 11 && n%100 <= 13) ? 'th' : (['th','st','nd','rd'][n%10] || 'th'));
+const nItems = (id,n) => L(`${storeName(id)} ${n} 件`, `${storeName(id)}: ${n}`);
+const delQ = x => L(`刪除「${x}」？`, `Delete “${x}”?`);
+function applyLang() {
+  document.documentElement.lang = EN ? 'en' : 'zh-TW';
+  $('langBtn').textContent = EN ? '中文' : 'EN';
+  $('langBtn').setAttribute('aria-label', EN ? '切換成中文' : 'Switch to English');
+  if (!EN) return;
+  document.title = 'Store List';
+  document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset.en; });
+  document.querySelectorAll('[data-en-ph]').forEach(el => { el.placeholder = el.dataset.enPh; });
+  document.querySelectorAll('[data-en-aria]').forEach(el => el.setAttribute('aria-label', el.dataset.enAria));
+}
 const $ = id => document.getElementById(id);
 
 // Firebase 在畫面出來之後才載入：就算連不上，畫面也不會空白，還能顯示原因
@@ -390,7 +413,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const parseDay = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
 const addDays = (s,n) => { const d = parseDay(s); d.setDate(d.getDate()+n); return ymd(d); };
 const shortDay = s => { const d = parseDay(s); return `${d.getMonth()+1}/${d.getDate()}`; };
-const dayLabel = s => { const d = parseDay(s); return `${d.getMonth()+1}/${d.getDate()}（${WEEK[d.getDay()]}）`; };
+const dayLabel = s => { const d = parseDay(s); return L(`${d.getMonth()+1}/${d.getDate()}（${WEEK[d.getDay()]}）`, `${d.getMonth()+1}/${d.getDate()} (${WEEK_EN[d.getDay()]})`); };
 const clock = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) : ''; };
 const hhmmLabel = t => { if (!t) return ''; let [h,m] = t.split(':').map(Number); const ap = h>=12?'PM':'AM'; h = h%12||12; return `${h}:${pad(m)} ${ap}`; };
 const nowHHMM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -419,8 +442,8 @@ function syncList(parent, rows, keyOf, make, update) {
 
 /* ---------- state ---------- */
 let today = ymd(new Date());
-let viewDate = today;
-let calMonth = today.slice(0,7);
+let viewDate = (() => { try { const v = sessionStorage.getItem('sl.view'); sessionStorage.removeItem('sl.view'); return /^\d{4}-\d{2}-\d{2}$/.test(v||'') ? v : today; } catch { return today; } })(); // 切換語言後停在原本那天
+let calMonth = viewDate.slice(0,7);
 let curStore = LS.get('sl.cur') || 'mv';
 let staff = [];
 let name = (() => { const s = LS.get('sl.name'); return s && s.date === today ? s.name : ''; })();
@@ -459,8 +482,8 @@ const refOf = {
 function showDbError(e) {
   console.error(e);
   dbError = e && e.code === 'permission-denied'
-    ? '資料庫拒絕存取，需要在 Firebase 規則開放 storeList。'
-    : '連不上資料庫，請檢查 WiFi 後重新整理。';
+    ? L('資料庫拒絕存取，需要在 Firebase 規則開放 storeList。','Database access denied. Firebase rules need to allow storeList.')
+    : L('連不上資料庫，請檢查 WiFi 後重新整理。','Can’t reach the database. Check WiFi and refresh.');
   renderBanner();
 }
 // ── 上傳偵測：每一筆存檔都要等雲端回覆「收到了」才算成功，右上角會顯示還有幾筆沒上傳 ──
@@ -480,17 +503,17 @@ function renderSync() {
   const n = pendingWrites.size;
   const oldest = n ? Math.min(...[...pendingWrites.values()].map(x => x.at)) : 0;
   const slow = n && Date.now() - oldest > 6000;
-  let cls = 'ok', txt = '✓ 已上傳';
-  if (!fs) { cls = 'bad'; txt = '⚠ 還沒連上'; }
-  else if (!serverHeard && navigator.onLine !== false) { cls = 'wait'; txt = '⏳ 連線中…'; }
-  else if (navigator.onLine === false || !serverOk) { cls = 'bad'; txt = '⚠ 沒有網路，不能存'; }
-  else if (syncFailed) { cls = 'bad'; txt = '⚠ 有東西沒存到'; }
-  else if (slow) { cls = 'bad'; txt = `⚠ 網路慢，${n} 筆還沒上傳`; }
-  else if (n) { cls = 'wait'; txt = `⏳ 上傳中（${n}）`; }
-  else if (!lastOk) { txt = '✓ 已連線'; }
+  let cls = 'ok', txt = L('✓ 已上傳','✓ Saved');
+  if (!fs) { cls = 'bad'; txt = L('⚠ 還沒連上','⚠ Not connected'); }
+  else if (!serverHeard && navigator.onLine !== false) { cls = 'wait'; txt = L('⏳ 連線中…','⏳ Connecting…'); }
+  else if (navigator.onLine === false || !serverOk) { cls = 'bad'; txt = L('⚠ 沒有網路，不能存','⚠ Offline, can’t save'); }
+  else if (syncFailed) { cls = 'bad'; txt = L('⚠ 有東西沒存到','⚠ Something didn’t save'); }
+  else if (slow) { cls = 'bad'; txt = L(`⚠ 網路慢，${n} 筆還沒上傳`,`⚠ Slow network, ${n} not saved yet`); }
+  else if (n) { cls = 'wait'; txt = L(`⏳ 上傳中（${n}）`,`⏳ Saving (${n})`); }
+  else if (!lastOk) { txt = L('✓ 已連線','✓ Connected'); }
   if (el.className !== 'sync '+cls) el.className = 'sync '+cls;
   setText(el,txt);
-  el.title = cls==='bad' ? '網路恢復、右上角變回綠色後，再把剛剛沒存到的重做一次。' : '';
+  el.title = cls==='bad' ? L('網路恢復、右上角變回綠色後，再把剛剛沒存到的重做一次。','When the network is back and this turns green, redo whatever didn’t save.') : '';
 }
 setInterval(renderSync, 2000);
 addEventListener('online', renderSync);
@@ -498,12 +521,12 @@ addEventListener('offline', renderSync);
 // 還有沒上傳的就關頁面，先提醒
 addEventListener('beforeunload', e => { if (pendingWrites.size) { e.preventDefault(); e.returnValue = ''; } });
 $('sync') && $('sync').addEventListener('click', () => {
-  if (syncFailed) { syncFailed = 0; renderSync(); toast('剛剛有沒存到的，請再做一次'); }
-  else if (pendingWrites.size) toast('還有東西在等網路上傳，先不要關掉這個頁面');
+  if (syncFailed) { syncFailed = 0; renderSync(); toast(L('剛剛有沒存到的，請再做一次','Something didn’t save — please do it again')); }
+  else if (pendingWrites.size) toast(L('還有東西在等網路上傳，先不要關掉這個頁面','Still saving — don’t close this page yet'));
 });
 function renderBanner() {
   if ($('banner').dataset.update === '1') return;   // 正在顯示「有新版本」就不要蓋掉
-  const msg = dbError || (navigator.onLine === false ? '目前離線，連上網路後才會同步。' : '');
+  const msg = dbError || (navigator.onLine === false ? L('目前離線，連上網路後才會同步。','Offline. Changes sync once you’re back online.') : '');
   setText($('banner'),msg);
   $('banner').hidden = !msg;
 }
@@ -512,9 +535,9 @@ addEventListener('offline', renderBanner);
 // 所有功能都要有網路：沒連上雲端就不讓存，免得這台看得到、別台看不到
 let serverOk = false, serverHeard = false; // serverHeard：雲端回應過了沒（剛打開時還在連線）
 function needDb() {
-  if (!fs) { toast('還沒連上資料庫，這筆沒有存'); return false; }
-  if (!serverHeard && navigator.onLine !== false) { toast('還在連線，等右上角變綠色再按一次'); return false; }
-  if (navigator.onLine === false || !serverOk) { toast('沒有網路，這筆沒有存。連上網路後再按一次。'); renderSync(); return false; }
+  if (!fs) { toast(L('還沒連上資料庫，這筆沒有存','Not connected to the database — not saved')); return false; }
+  if (!serverHeard && navigator.onLine !== false) { toast(L('還在連線，等右上角變綠色再按一次','Still connecting — wait for green, then try again')); return false; }
+  if (navigator.onLine === false || !serverOk) { toast(L('沒有網路，這筆沒有存。連上網路後再按一次。','No network — not saved. Try again once you’re online.')); renderSync(); return false; }
   return true;
 }
 
@@ -782,7 +805,7 @@ function startLive() {
     applyGcPayOverrides();
     render();
   }, e => console.warn('gift certificates',e));
-  setTimeout(() => { if (!connected && !dbError) { dbError = '連不上資料庫，請檢查 WiFi 後重新整理。'; renderBanner(); } }, 10000);
+  setTimeout(() => { if (!connected && !dbError) { dbError = L('連不上資料庫，請檢查 WiFi 後重新整理。','Can’t reach the database. Check WiFi and refresh.'); renderBanner(); } }, 10000);
 }
 async function loadShards() {
   if (!fs || !_D || !Object.keys(mainIdx).length) return;
@@ -830,7 +853,7 @@ async function loadStockOut() {
 function setName(n) {
   name = n;
   if (n) LS.set('sl.name',{name:n,date:today}); else LS.del('sl.name');
-  setText($('who'), n || '選名字');
+  setText($('who'), n || L('選名字','Name'));
   $('who').classList.toggle('empty',!n);
 }
 let nameResolve = null;
@@ -882,15 +905,41 @@ const templateOf = s => Object.entries(board(s).template||{})
   .map(([id,v]) => ({id,...v}))
   .sort((a,b) => (a.order||0)-(b.order||0) || a.id.localeCompare(b.id));
 // 固定事項可以設「每天」或「每週某一天」（days 沒設就是每天）
-const DAY_OPTS = '<option value="">每天</option>' + [1,2,3,4,5,6,0].map(i => `<option value="${i}">每週${WEEK[i]}</option>`).join('');
-const daysLabel = t => t.days && t.days.length ? t.days.map(i => '週'+WEEK[i]).join('、') : '';
+// 也可以設「每月幾號」（mday：1–28；0＝月底）。每月的事項做完記在 board.mchecks[月份]，沒做會一直留到月底
+const DAY_OPTS = `<option value="">${L('每天','Daily')}</option><optgroup label="${L('每週','Weekly')}">` + [1,2,3,4,5,6,0].map(i => `<option value="${i}">${L('每週'+WEEK[i],'Every '+WEEK_EN[i])}</option>`).join('')
+  + `</optgroup><optgroup label="${L('每月','Monthly')}">` + Array.from({length:28},(_,i) => `<option value="m${i+1}">${L(`每月${i+1}號`,`Monthly ${ord(i+1)}`)}</option>`).join('') + `<option value="m0">${L('每月月底','Month end')}</option></optgroup>`;
+const isMonthly = t => typeof t.mday === 'number';
+const freqValue = t => isMonthly(t) ? 'm'+t.mday : (t.days && t.days.length ? String(t.days[0]) : '');
+const parseFreq = v => v === '' ? {days:[],mday:null} : v[0] === 'm' ? {days:[],mday:Number(v.slice(1))} : {days:[Number(v)],mday:null};
+const freqLabel = t => isMonthly(t) ? (t.mday ? L(`每月${t.mday}號`,`Monthly on the ${ord(t.mday)}`) : L('每月月底','Monthly, last day')) : (t.days && t.days.length ? t.days.map(i => L('每週'+WEEK[i],'Every '+WEEK_EN[i])).join(L('、',', ')) : '');
+function monthDue(t,mo) { // 這個月哪一天要做（月底、或這個月沒有那一天 → 最後一天）
+  const [y,m] = mo.split('-').map(Number);
+  const last = new Date(y,m,0).getDate();
+  return `${mo}-${pad(!t.mday || t.mday > last ? last : t.mday)}`;
+}
+const monthChecks = (s,mo) => (board(s).mchecks||{})[mo] || {};
 function dailyRows(s,d) {
   const checks = data[s]?.checks[d] || {};
-  const wd = parseDay(d).getDay();
-  const tpl = templateOf(s).filter(t => (d >= today || !t.created || t.created <= d) && (!t.days || !t.days.length || t.days.includes(wd)));
+  const wd = parseDay(d).getDay(), mo = d.slice(0,7);
+  const mdone = monthChecks(s,mo);
+  const tpl = templateOf(s).filter(t => {
+    if (!(d >= today || !t.created || t.created <= d)) return false;
+    if (isMonthly(t)) {
+      const due = monthDue(t,mo), c = mdone[t.id];
+      if (d < due) return false;
+      if (d > today) return d === due;
+      return !c || c.day >= d;   // 還沒做 → 從到期那天一直留到做完（最多到月底）
+    }
+    return !t.days || !t.days.length || t.days.includes(wd);
+  });
   const ids = new Set(tpl.map(t => t.id));
   const removed = Object.entries(checks).filter(([id]) => !ids.has(id)).map(([id,c]) => ({id,text:c.text,order:1e15}));
-  return [...tpl,...removed].map(t => ({...t,check:checks[t.id]||null}));
+  return [...tpl,...removed].map(t => {
+    if (!isMonthly(t)) return {...t,check:checks[t.id]||null};
+    const c = mdone[t.id], due = monthDue(t,mo);
+    const check = c && c.day === d ? c : null;
+    return {...t,check,late: !check && d > due ? due : ''};
+  });
 }
 const allTasks = s => Object.entries(board(s).tasks||{})
   .map(([id,v]) => ({id,...v}))
@@ -938,7 +987,7 @@ function renderWeek() {
     const d = new Date(start); d.setDate(start.getDate()+i);
     const s = ymd(d);
     b.dataset.d = s;
-    setText(b.querySelector('.w'),s===today?'今天':WEEK[d.getDay()]);
+    setText(b.querySelector('.w'),s===today?L('今天','Today'):wk(d.getDay()));
     setText(b.querySelector('.n'),String(d.getDate()));
     b.className = 'day' + (s===today?' today':'') + (s===viewDate?' sel':'') + (s<today?' past':'');
     const c = b.querySelector('.c');
@@ -946,9 +995,9 @@ function renderWeek() {
     const sig = counts.map(x => x.join(':')).join(',');
     if (c.dataset.sig !== sig) {
       c.dataset.sig = sig;
-      c.replaceChildren(...counts.map(([id,n]) => { const i = document.createElement('i'); i.style.background = colorOf(id); i.textContent = n; i.title = `${storeName(id)} ${n} 件`; return i; }));
+      c.replaceChildren(...counts.map(([id,n]) => { const i = document.createElement('i'); i.style.background = colorOf(id); i.textContent = n; i.title = nItems(id,n); return i; }));
     }
-    b.setAttribute('aria-label',`${s}${counts.length?`，${counts.reduce((a,x)=>a+x[1],0)} 件事`:''}`);
+    b.setAttribute('aria-label',`${s}${counts.length?L(`，${counts.reduce((a,x)=>a+x[1],0)} 件事`,`, ${counts.reduce((a,x)=>a+x[1],0)} tasks`):''}`);
   });
 }
 const colorOf = id => id==='mv' ? '#1656A0' : id==='sr' ? '#5E35B1' : '#8A5F1A';
@@ -958,6 +1007,12 @@ function renderUpcoming() {
   stores().forEach(st => allTasks(st.id).forEach(t => {
     if (!t.done && t.due > today && t.due <= end) (byDay[t.due] = byDay[t.due] || []).push({...t,store:st.id});
   }));
+  const [ty,tm] = today.split('-').map(Number);
+  const months = [today.slice(0,7), ymd(new Date(ty,tm,1)).slice(0,7)];
+  stores().forEach(st => templateOf(st.id).filter(isMonthly).forEach(t => months.forEach(mo => {
+    const due = monthDue(t,mo);
+    if (due > today && due <= end && (!t.created || t.created <= due)) (byDay[due] = byDay[due] || []).push({id:'m'+t.id,text:`${t.text}（${freqLabel(t)}）`,store:st.id});
+  })));
   const days = Object.keys(byDay).sort();
   $('up').hidden = !days.length;
   syncList($('upList'),days,d => d,() => {
@@ -968,7 +1023,7 @@ function renderUpcoming() {
     return b;
   },(b,d) => {
     const ud = b.querySelector('.ud');
-    setText(ud, d===addDays(today,1) ? `明天 ${shortDay(d)}` : `${shortDay(d)}（${WEEK[parseDay(d).getDay()]}）`);
+    setText(ud, d===addDays(today,1) ? L(`明天 ${shortDay(d)}`,`Tomorrow ${shortDay(d)}`) : L(`${shortDay(d)}（${WEEK[parseDay(d).getDay()]}）`,`${WEEK_EN[parseDay(d).getDay()]} ${shortDay(d)}`));
     ud.classList.toggle('soon', d===addDays(today,1));
     const items = byDay[d];
     const sig = items.map(t => t.id+t.text+(t.assignee||'')).join('|');
@@ -980,7 +1035,7 @@ function renderUpcoming() {
         const tag = document.createElement('b');
         tag.style.background = colorOf(t.store);
         tag.textContent = storeName(t.store);
-        sp.append(tag, t.text + (t.assignee ? `（給 ${t.assignee}）` : ''));
+        sp.append(tag, t.text + (t.assignee ? L(`（給 ${t.assignee}）`,` (for ${t.assignee})`) : ''));
         return sp;
       }));
     }
@@ -988,11 +1043,11 @@ function renderUpcoming() {
 }
 function renderCal() {
   const [y,m] = calMonth.split('-').map(Number);
-  setText($('calTitle'),`${y} 年 ${m} 月`);
+  setText($('calTitle'),L(`${y} 年 ${m} 月`,new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})));
   const start = new Date(y,m-1,1-new Date(y,m-1,1).getDay());
   const cal = $('cal');
   if (!cal.children.length) {
-    WEEK.forEach(w => { const d = document.createElement('div'); d.className = 'wd'; d.textContent = w; cal.append(d); });
+    (EN ? WEEK_EN : WEEK).forEach(w => { const d = document.createElement('div'); d.className = 'wd'; d.textContent = w; cal.append(d); });
     for (let i = 0; i < 42; i++) {
       const b = document.createElement('button');
       b.innerHTML = '<span class="dn"></span><span class="dots"></span>';
@@ -1012,7 +1067,7 @@ function renderCal() {
       dots.dataset.sig = sig;
       dots.replaceChildren(...counts.map(([id]) => { const i = document.createElement('i'); i.style.background = colorOf(id); return i; }));
     }
-    b.title = counts.map(([id,n]) => `${storeName(id)} ${n} 件`).join('、');
+    b.title = counts.map(([id,n]) => nItems(id,n)).join(L('、',', '));
     b.setAttribute('aria-label',`${s}${b.title?'，'+b.title:''}`);
   });
 }
@@ -1049,64 +1104,64 @@ function makePart(id) {
   el.className = 'part';
   el.dataset.store = id;
   el.innerHTML = `
-    <div class="part-head"><h2></h2><small class="left"></small><button class="x p-remove" aria-label="移除這間店" hidden>×</button></div>
+    <div class="part-head"><h2></h2><small class="left"></small><button class="x p-remove" aria-label="${L('移除這間店','Remove this store')}" hidden>×</button></div>
     <section class="sec s-who">
-      <h3><span class="num">1</span>👋 今天誰在這裡上班<small class="wcount"></small></h3>
+      <h3><span class="num">1</span>👋 ${L('今天誰在這裡上班','Who’s working here today')}<small class="wcount"></small></h3>
       <div class="panel">
         <div class="chips"></div>
         <div class="none w-none" hidden></div>
-        <button class="btn w-add">＋ 我今天在這裡上班</button>
+        <button class="btn w-add">＋ ${L('我今天在這裡上班','I’m working here today')}</button>
       </div>
     </section>
     <section class="sec">
-      <h3><span class="num">2</span>當日事項<small class="tcount"></small></h3>
+      <h3><span class="num">2</span>${L('當日事項','Tasks & reminders')}<small class="tcount"></small></h3>
       <div class="panel">
       <div class="add q-task">
-        <input class="field i-task" placeholder="新增事項或提醒" maxlength="300" autocomplete="off" aria-label="新增事項">
-        <select class="i-due" aria-label="哪一天"></select>
-        <input class="field i-date" type="date" aria-label="選日期" hidden>
-        <select class="i-who" aria-label="指派給"></select>
-        <button class="plus b-task">新增</button>
+        <input class="field i-task" placeholder="${L('新增事項或提醒','Add a task or reminder')}" maxlength="300" autocomplete="off" aria-label="${L('新增事項','Add task')}">
+        <select class="i-due" aria-label="${L('哪一天','Which day')}"></select>
+        <input class="field i-date" type="date" aria-label="${L('選日期','Pick a date')}" hidden>
+        <select class="i-who" aria-label="${L('指派給','Assign to')}"></select>
+        <button class="plus b-task">${L('新增','Add')}</button>
       </div>
       <div class="list tasks"></div>
-      <div class="none n-task" hidden>這天沒有事項</div>
+      <div class="none n-task" hidden>${L('這天沒有事項','No tasks this day')}</div>
       </div>
     </section>
     <section class="sec">
-      <h3><span class="num">3</span>固定事項<small class="dcount"></small></h3>
+      <h3><span class="num">3</span>${L('固定事項','Routine tasks')}<small class="dcount"></small></h3>
       <div class="panel">
       <div class="add q-daily">
-        <input class="field i-daily" placeholder="新增固定要做的事" maxlength="120" autocomplete="off" aria-label="新增固定事項">
-        <select class="i-days" aria-label="哪幾天要做">${DAY_OPTS}</select>
-        <button class="plus b-daily">新增</button>
+        <input class="field i-daily" placeholder="${L('新增固定要做的事','Add a routine task')}" maxlength="120" autocomplete="off" aria-label="${L('新增固定事項','Add routine task')}">
+        <select class="i-days" aria-label="${L('哪幾天要做','How often')}">${DAY_OPTS}</select>
+        <button class="plus b-daily">${L('新增','Add')}</button>
       </div>
       <div class="list daily"></div>
-      <button class="link c-tpl" hidden>編輯項目</button>
+      <button class="link c-tpl" hidden>${L('編輯項目','Edit items')}</button>
       </div>
     </section>
     <section class="sec">
-      <h3><span class="num">4</span>點鈔：數清楚後按「存入記錄」</h3>
+      <h3><span class="num">4</span>${L('點鈔：數清楚後按「存入記錄」','Cash count: count it, then tap “Save count”')}</h3>
       <div class="panel">
-      <div class="c-future none" hidden>當天才能點鈔</div>
+      <div class="c-future none" hidden>${L('當天才能點鈔','Cash can only be counted on the day')}</div>
       <div class="c-form">
         <div class="when"><span class="w-text"></span><small class="w-sub"></small></div>
-        <input class="field c-time" type="time" aria-label="點鈔時間" hidden style="margin-bottom:10px">
+        <input class="field c-time" type="time" aria-label="${L('點鈔時間','Count time')}" hidden style="margin-bottom:10px">
         <div class="dens"></div>
-        <div class="totalrow"><div class="total"><small>合計</small><span class="c-total">$0.00</span></div><button class="btn c-save">存入記錄</button></div>
-        <div class="cmp" hidden><div><span>帳面應有</span><span class="c-exp"></span></div><div class="c-diffrow"><span>差額</span><span class="c-diff"></span></div></div>
-        <input class="field c-reason" placeholder="差額原因（選填）" maxlength="200" autocomplete="off" aria-label="差額原因" style="margin-top:8px" hidden>
+        <div class="totalrow"><div class="total"><small>${L('合計','Total')}</small><span class="c-total">$0.00</span></div><button class="btn c-save">${L('存入記錄','Save count')}</button></div>
+        <div class="cmp" hidden><div><span>${L('帳面應有','Expected')}</span><span class="c-exp"></span></div><div class="c-diffrow"><span>${L('差額','Difference')}</span><span class="c-diff"></span></div></div>
+        <input class="field c-reason" placeholder="${L('差額原因（選填）','Reason for difference (optional)')}" maxlength="200" autocomplete="off" aria-label="${L('差額原因','Reason for difference')}" style="margin-top:8px" hidden>
         <div class="hint c-hint"></div>
       </div>
       <div class="list counts"></div>
       </div>
     </section>
     <section class="sec s-shop">
-      <h3><span class="num">5</span>🛒 要買的東西<small class="scount"></small></h3>
+      <h3><span class="num">5</span>🛒 ${L('要買的東西','To buy')}<small class="scount"></small></h3>
       <div class="panel">
       <div class="list shoplist"></div>
       <div class="add" style="margin-top:8px">
-        <input class="field i-shop" placeholder="要買什麼？" maxlength="120" autocomplete="off" aria-label="新增要買的東西">
-        <button class="plus b-shop">加入</button>
+        <input class="field i-shop" placeholder="${L('要買什麼？','What do we need?')}" maxlength="120" autocomplete="off" aria-label="${L('新增要買的東西','Add item to buy')}">
+        <button class="plus b-shop">${L('加入','Add')}</button>
       </div>
       <div class="sug" hidden></div>
       <details class="shopdone" hidden><summary></summary><div class="list donelist"></div></details>
@@ -1133,17 +1188,17 @@ function makePart(id) {
 function makeRow() {
   const el = document.createElement('div');
   el.className = 'row';
-  el.innerHTML = '<button class="check"></button><div class="body"><div class="t"></div><div class="m" hidden></div></div><button class="x" aria-label="刪除" hidden>×</button>';
+  el.innerHTML = '<button class="check"></button><div class="body"><div class="t"></div><div class="m" hidden></div></div><button class="x" aria-label="'+L('刪除','Delete')+'" hidden>×</button>';
   return el;
 }
 function taskMeta(t,d) {
   const parts = [];
   if (t.time) parts.push(hhmmLabel(t.time));
-  if (t.assignee) parts.push(`給 ${t.assignee}`);
-  if (t.done) parts.push(`${t.doneBy||''} 完成 ${clock(t.doneAt)}`.trim());
-  else if (t.due < d) parts.push(`${shortDay(t.due)} 留下來的`);
-  else if (t.by) parts.push(`${t.by} ${shortDay(String(ymd(new Date(t.createdAt))))} ${clock(t.createdAt)} 新增`);
-  return parts.join('，');
+  if (t.assignee) parts.push(L(`給 ${t.assignee}`,`For ${t.assignee}`));
+  if (t.done) parts.push(L(`${t.doneBy||''} 完成 ${clock(t.doneAt)}`.trim(),`Done ${clock(t.doneAt)}${t.doneBy?' by '+t.doneBy:''}`));
+  else if (t.due < d) parts.push(L(`${shortDay(t.due)} 留下來的`,`Carried over from ${shortDay(t.due)}`));
+  else if (t.by) parts.push(L(`${t.by} ${shortDay(String(ymd(new Date(t.createdAt))))} ${clock(t.createdAt)} 新增`,`Added by ${t.by} ${shortDay(String(ymd(new Date(t.createdAt))))} ${clock(t.createdAt)}`));
+  return parts.join(L('，',' · '));
 }
 function draftOf(p,s,d) {
   const key = `sl.count.${s}|${d}`;
@@ -1179,7 +1234,7 @@ function renderPart(s) {
     m.classList.toggle('old',!t.done && t.due < d);
     r.querySelector('.x').hidden = past;
   });
-  setText(el.querySelector('.tcount'),tasks.length ? `${tasks.filter(t=>t.done).length} / ${tasks.length} 完成` : '');
+  setText(el.querySelector('.tcount'),tasks.length ? L(`${tasks.filter(t=>t.done).length} / ${tasks.length} 完成`,`${tasks.filter(t=>t.done).length} / ${tasks.length} done`) : '');
   el.querySelector('.q-task').hidden = past;
   el.querySelector('.n-task').hidden = tasks.length > 0 || !past;
   const due = el.querySelector('.i-due');
@@ -1188,7 +1243,7 @@ function renderPart(s) {
     due.dataset.sig = dueSig;
     const opts = [];
     if (viewDate !== today && viewDate !== addDays(today,1) && viewDate > today) opts.push(new Option(shortDay(viewDate),viewDate));
-    opts.push(new Option('今天',today), new Option('明天',addDays(today,1)), new Option('後天',addDays(today,2)), new Option('其他日期…','pick'));
+    opts.push(new Option(L('今天','Today'),today), new Option(L('明天','Tomorrow'),addDays(today,1)), new Option(L('後天','In 2 days'),addDays(today,2)), new Option(L('其他日期…','Other date…'),'pick'));
     due.replaceChildren(...opts);
     due.value = viewDate > today ? viewDate : today;
     el.querySelector('.i-date').hidden = due.value !== 'pick';
@@ -1196,7 +1251,7 @@ function renderPart(s) {
   const sel = el.querySelector('.i-who');
   if (sel.options.length !== staff.length+1) {
     const keep = sel.value;
-    sel.replaceChildren(new Option('指派',''),...staff.map(n => new Option(n,n)));
+    sel.replaceChildren(new Option(L('指派','Assign'),''),...staff.map(n => new Option(n,n)));
     sel.value = keep;
   }
 
@@ -1216,13 +1271,14 @@ function renderPart(s) {
     c.style.visibility = future ? 'hidden' : '';
     setText(r.querySelector('.t'),x.text||'');
     const m = r.querySelector('.m');
-    setText(m,[daysLabel(x) ? `每${daysLabel(x)}` : '', x.check ? `${x.check.by} ${clock(x.check.at)}` : ''].filter(Boolean).join('，')); m.hidden = !m.textContent;
+    setText(m,[freqLabel(x), x.late ? L(`${shortDay(x.late)} 到期還沒做`,`Due ${shortDay(x.late)}, not done yet`) : '', x.check ? `${x.check.by} ${clock(x.check.at)}` : ''].filter(Boolean).join(L('，',' · '))); m.hidden = !m.textContent;
+    m.classList.toggle('old',!!x.late);
   });
-  setText(el.querySelector('.dcount'),rows.length ? `${doneN} / ${rows.length} 完成` : '');
+  setText(el.querySelector('.dcount'),rows.length ? L(`${doneN} / ${rows.length} 完成`,`${doneN} / ${rows.length} done`) : '');
   el.querySelector('.q-daily').hidden = past;
   el.querySelector('.c-tpl').hidden = past || !templateOf(id).length;
   const left = rows.length-doneN+tasks.filter(t=>!t.done).length;
-  setText(el.querySelector('.left'),d === today ? (left ? `還有 ${left} 項` : '都完成了') : '');
+  setText(el.querySelector('.left'),d === today ? (left ? L(`還有 ${left} 項`,`${left} left`) : L('都完成了','All done')) : '');
 
   /* cash */
   el.querySelector('.c-future').hidden = !future;
@@ -1237,7 +1293,7 @@ function renderPart(s) {
     const dr = draftOf(p,id,d);
     const total = draftTotal(dr);
     setText(el.querySelector('.w-text'),d === today ? hhmmLabel(nowHHMM()) : dayLabel(d));
-    setText(el.querySelector('.w-sub'),d === today ? '存入時自動記錄日期和時間' : '補登這天的點鈔，請填當時的時間');
+    setText(el.querySelector('.w-sub'),d === today ? L('存入時自動記錄日期和時間','Date and time are recorded when you save') : L('補登這天的點鈔，請填當時的時間','Adding a past count — enter the time it was counted'));
     el.querySelector('.c-time').hidden = d === today;
     setText(el.querySelector('.c-total'),money(total));
     const cmp = el.querySelector('.cmp'), diffEl = el.querySelector('.c-diff');
@@ -1249,17 +1305,17 @@ function renderPart(s) {
       const diff = r2(total-C.now);
       hasDiff = total > 0 && Math.abs(diff) >= 0.01;
       el.querySelector('.c-diffrow').hidden = total === 0;
-      setText(diffEl,Math.abs(diff)<0.01 ? '✓ 相符' : `${diff>0?'多':'少'} ${money(Math.abs(diff))}`);
+      setText(diffEl,Math.abs(diff)<0.01 ? L('✓ 相符','✓ Matches') : `${diff>0?L('多','Over'):L('少','Short')} ${money(Math.abs(diff))}`);
       diffEl.className = 'c-diff ' + (Math.abs(diff)<0.01 ? 'ok' : 'bad');
     }
     el.querySelector('.c-reason').hidden = !hasDiff;
     if (!hint.classList.contains('err')) {
       let msg = '';
-      if (!isLinked(id)) msg = '這間店只記在這裡，不會進主系統現金櫃。';
-      else if (!fs || mainFailed) msg = '還讀不到主系統現金櫃。';
-      else if (C === undefined) msg = '讀取現金櫃中…';
-      else if (C === null) msg = '這個月還沒有起點，這次點鈔會成為本月起點。';
-      else msg = '存入後會自動進主系統現金櫃。';
+      if (!isLinked(id)) msg = L('這間店只記在這裡，不會進主系統現金櫃。','This store is only recorded here, not in the main cash drawer.');
+      else if (!fs || mainFailed) msg = L('還讀不到主系統現金櫃。','Can’t read the main cash drawer yet.');
+      else if (C === undefined) msg = L('讀取現金櫃中…','Loading cash drawer…');
+      else if (C === null) msg = L('這個月還沒有起點，這次點鈔會成為本月起點。','No starting amount this month yet — this count becomes the starting point.');
+      else msg = L('存入後會自動進主系統現金櫃。','Saved counts go straight into the main cash drawer.');
       setText(hint,msg);
     }
   }
@@ -1274,9 +1330,9 @@ function renderPart(s) {
     const chk = checks[c.id], res = r.querySelector('.res');
     let t = '', cls = '';
     if (isLinked(id)) {
-      if (!chk) t = '本月起點';
-      else if (Math.abs(chk.diff)<0.01) { t = `帳面 ${money(chk.expected)}，✓ 相符`; cls = 'ok'; }
-      else { t = `帳面 ${money(chk.expected)}，${chk.diff>0?'多':'少'} ${money(Math.abs(chk.diff))}${(chk.reason||c.reason)?'（已說明）':''}`; cls = (chk.reason||c.reason)?'':'bad'; }
+      if (!chk) t = L('本月起點','Month’s starting point');
+      else if (Math.abs(chk.diff)<0.01) { t = L(`帳面 ${money(chk.expected)}，✓ 相符`,`Expected ${money(chk.expected)} · ✓ Matches`); cls = 'ok'; }
+      else { t = L(`帳面 ${money(chk.expected)}，${chk.diff>0?'多':'少'} ${money(Math.abs(chk.diff))}${(chk.reason||c.reason)?'（已說明）':''}`,`Expected ${money(chk.expected)} · ${chk.diff>0?'Over':'Short'} ${money(Math.abs(chk.diff))}${(chk.reason||c.reason)?' (explained)':''}`); cls = (chk.reason||c.reason)?'':'bad'; }
     }
     setText(res,t);
     res.className = 'res ' + cls;
@@ -1285,8 +1341,8 @@ function renderPart(s) {
 function render() {
   renderBanner();
   { const dd = parseDay(viewDate);
-    setText($('dateLabel'),`${dd.getMonth()+1}月${dd.getDate()}日`);
-    setText($('dateSub'),`星期${WEEK[dd.getDay()]}${viewDate===today?'，今天':''}`); }
+    setText($('dateLabel'),L(`${dd.getMonth()+1}月${dd.getDate()}日`,dd.toLocaleDateString('en-US',{month:'short',day:'numeric'})));
+    setText($('dateSub'),L(`星期${WEEK[dd.getDay()]}${viewDate===today?'，今天':''}`,`${WEEK_LONG[dd.getDay()]}${viewDate===today?' · today':''}`)); }
   $('goToday').style.visibility = viewDate===today ? 'hidden' : '';
   renderWeek();
   renderUpcoming();
@@ -1309,7 +1365,7 @@ function render() {
   const lg = stores().map(st => st.id+st.name).join('|');
   if ($('legend').dataset.sig !== lg) {
     $('legend').dataset.sig = lg;
-    $('legend').replaceChildren(...stores().map(st => { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = colorOf(st.id); sp.append(i, st.name+' 有事項'); return sp; }));
+    $('legend').replaceChildren(...stores().map(st => { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = colorOf(st.id); sp.append(i, L(st.name+' 有事項',st.name+' has tasks')); return sp; }));
   }
   if (!$('tplDlg').hidden && $('tplDlg').open) renderTpl();
 }
@@ -1338,7 +1394,7 @@ const when = iso => { const d = new Date(iso); return `${d.getMonth()+1}/${d.get
 const shopRow = bought => () => {
   const el = document.createElement('div');
   el.className = 'row si' + (bought ? ' done' : '');
-  el.innerHTML = `<div class="body"><div class="t tx"></div><div class="m sm"></div></div>` + (bought ? '<button class="undo" data-act="unbuy">改回沒買</button>' : '<button class="buy" data-act="buy">買了</button>') + '<button class="x" data-act="del" aria-label="刪除">×</button>';
+  el.innerHTML = `<div class="body"><div class="t tx"></div><div class="m sm"></div></div>` + (bought ? '<button class="undo" data-act="unbuy">'+L('改回沒買','Not bought')+'</button>' : '<button class="buy" data-act="buy">'+L('買了','Bought')+'</button>') + '<button class="x" data-act="del" aria-label="'+L('刪除','Delete')+'">×</button>';
   return el;
 };
 /* ---- 上次什麼時候買：名字寫法不一樣也盡量對得到 ---- */
@@ -1423,7 +1479,7 @@ const daysAgo = iso => {
   const a = asDate(iso); a.setHours(0,0,0,0);
   const b = new Date(); b.setHours(0,0,0,0);
   const n = Math.round((b - a) / 864e5);
-  return n <= 0 ? '今天' : n === 1 ? '昨天' : `${n} 天前`;
+  return n <= 0 ? L('今天','today') : n === 1 ? L('昨天','yesterday') : L(`${n} 天前`,`${n} days ago`);
 };
 // 只有日期（2026-11-10）要當成本地日期，不然會被當成 UTC 而差一天
 const asDate = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x)) ? new Date(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10)) : new Date(x);
@@ -1482,9 +1538,9 @@ function catalog() {
 }
 function catalogNote(e) {
   const p = [];
-  if (e.boughtAt) p.push(`上次買 ${md(e.boughtAt)}（${daysAgo(e.boughtAt)}）`);
-  if (e.lastOut) p.push(`出庫 ${md(e.lastOut)}`);
-  if (!p.length && e.sq) p.push('Square 商品');
+  if (e.boughtAt) p.push(L(`上次買 ${md(e.boughtAt)}（${daysAgo(e.boughtAt)}）`,`Last bought ${md(e.boughtAt)} (${daysAgo(e.boughtAt)})`));
+  if (e.lastOut) p.push(L(`出庫 ${md(e.lastOut)}`,`Stock-out ${md(e.lastOut)}`));
+  if (!p.length && e.sq) p.push(L('Square 商品','Square item'));
   return p.join(' · ');
 }
 function lastStockFor(text) {
@@ -1536,19 +1592,20 @@ function lastBoughtFor(text,skipId) {
 function lastText(t,store) {
   const l = lastBoughtFor(t.text,t.id);
   const so = lastStockFor(t.text);
-  const out = so ? ` · 最近出庫 ${md(so.lastOut)}` : '';
-  if (!l) return so ? `以前沒買過${out}` : '以前沒買過？點這裡找';
+  const out = so ? L(` · 最近出庫 ${md(so.lastOut)}`,` · last stock-out ${md(so.lastOut)}`) : '';
+  if (!l) return so ? L(`以前沒買過${out}`,`Never bought before${out}`) : L('以前沒買過？點這裡找','Never bought? Tap to find it');
   const where = l.store && l.store !== store ? ` ${storeName(l.store)}` : '';
-  return (l.exact ? '上次買：' : `類似「${l.text}」上次買：`) + `${md(l.boughtAt)}（${daysAgo(l.boughtAt)}）${where}${out}`;
+  return EN ? (l.exact ? 'Last bought: ' : `Similar “${l.text}” last bought: `) + `${md(l.boughtAt)} (${daysAgo(l.boughtAt)})${where ? ' at'+where : ''}${out}`
+    : (l.exact ? '上次買：' : `類似「${l.text}」上次買：`) + `${md(l.boughtAt)}（${daysAgo(l.boughtAt)}）${where}${out}`;
 }
 function fillShop(el,t) {
   setText(el.querySelector('.tx'),t.text);
   const sm = el.querySelector('.sm');
-  if (t.boughtAt) { setText(sm,`${t.boughtBy} ${when(t.boughtAt)} 買了`); return; }
+  if (t.boughtAt) { setText(sm,L(`${t.boughtBy} ${when(t.boughtAt)} 買了`,`Bought by ${t.boughtBy} ${when(t.boughtAt)}`)); return; }
   // 還沒買的：誰加的 + 上次什麼時候買
   let a = sm.querySelector('.adder'), b = sm.querySelector('.last');
-  if (!a) { sm.textContent = ''; a = document.createElement('span'); a.className = 'adder'; b = document.createElement('span'); b.className = 'last'; b.dataset.act = 'link'; b.title = '不對？點這裡連到以前買過的'; sm.append(a,document.createElement('br'),b); }
-  setText(a,`${t.by} ${when(t.createdAt)} 加`);
+  if (!a) { sm.textContent = ''; a = document.createElement('span'); a.className = 'adder'; b = document.createElement('span'); b.className = 'last'; b.dataset.act = 'link'; b.title = L('不對？點這裡連到以前買過的','Wrong? Tap to link it to a past item'); sm.append(a,document.createElement('br'),b); }
+  setText(a,L(`${t.by} ${when(t.createdAt)} 加`,`Added by ${t.by} ${when(t.createdAt)}`));
   setText(b,lastText(t,t.store));
 }
 function renderSug(store) {
@@ -1564,13 +1621,13 @@ function renderSug(store) {
   if (!hits.length) { box.hidden = true; return; }
   const hd = document.createElement('div');
   hd.className = 'hd';
-  hd.textContent = '以前買過／Square 商品（點一下用同一個名字）';
+  hd.textContent = L('以前買過／Square 商品（點一下用同一個名字）','Bought before / Square items (tap to use the same name)');
   box.replaceChildren(hd,...hits.map(({h}) => {
     const b = document.createElement('button');
     b.type = 'button';
     const n = document.createElement('b'); n.textContent = h.text;
     const sm = document.createElement('small');
-    if (onList.has(h.key)) { sm.textContent = '已經在清單上'; sm.className = 'on'; }
+    if (onList.has(h.key)) { sm.textContent = L('已經在清單上','Already on the list'); sm.className = 'on'; }
     else sm.textContent = catalogNote(h);
     b.append(n,sm);
     b.addEventListener('pointerdown',e => e.preventDefault()); // 不要讓輸入框先失去焦點
@@ -1592,28 +1649,28 @@ function renderWho(id,el,d,past,future) {
   syncList(el.querySelector('.chips'),names,n => n,() => { const b = document.createElement('button'); b.className = 'chip'; b.innerHTML = '<span></span><small></small>'; return b; },(b,n) => {
     const other = storesOf(d,n).filter(x => x !== id);
     setText(b.firstChild,n);
-    setText(b.querySelector('small'), other.length ? '⚠ 兩店都按' : clock(day[n][id]));
+    setText(b.querySelector('small'), other.length ? L('⚠ 兩店都按','⚠ Both stores') : clock(day[n][id]));
     b.setAttribute('aria-pressed','true');
     b.classList.toggle('twice',other.length > 0);
-    b.title = '按錯了？點一下取消';
+    b.title = L('按錯了？點一下取消','Wrong? Tap to undo');
   });
-  setText(el.querySelector('.wcount'), names.length ? `${names.length} 人` : '');
+  setText(el.querySelector('.wcount'), names.length ? L(`${names.length} 人`,`${names.length} ${names.length>1?'people':'person'}`) : '');
   const none = el.querySelector('.w-none');
   none.hidden = names.length > 0;
-  setText(none, past ? '這天沒有人按名字' : '還沒有人按。上班的人按下面的按鈕，選自己的名字。');
+  setText(none, past ? L('這天沒有人按名字','Nobody checked in this day') : L('還沒有人按。上班的人按下面的按鈕，選自己的名字。','Nobody yet. If you’re working, tap the button below and pick your name.'));
   el.querySelector('.w-add').hidden = past;
 }
 let whoStore = 'mv';
 function openWho(s) {
   whoStore = s;
   const day = shiftDay(today);
-  setText($('whoTitle'),`誰今天在 ${storeName(s)} 上班？`);
+  setText($('whoTitle'),L(`誰今天在 ${storeName(s)} 上班？`,`Who’s working at ${storeName(s)} today?`));
   const list = staff.filter(n => !(day[n] && day[n][s]));
   $('whoNames').replaceChildren(...list.map(n => {
     const b = document.createElement('button');
     const other = storesOf(today,n);
     b.textContent = n;
-    if (other.length) { b.classList.add('elsewhere'); const sm = document.createElement('small'); sm.textContent = `在 ${storeName(other[0])}`; b.append(sm); }
+    if (other.length) { b.classList.add('elsewhere'); const sm = document.createElement('small'); sm.textContent = L(`在 ${storeName(other[0])}`,`At ${storeName(other[0])}`); b.append(sm); }
     b.onclick = async () => { $('whoDlg').close(); await toggleShift(s,n); };
     return b;
   }));
@@ -1625,7 +1682,7 @@ let linkFor = '';
 function openLink(t) {
   linkFor = normName(t.text);
   if (!linkFor) return;
-  setText($('linkTitle'),`「${t.text}」是哪一樣？`);
+  setText($('linkTitle'),L(`「${t.text}」是哪一樣？`,`Which item is “${t.text}”?`));
   $('linkQ').value = '';
   $('linkOff').hidden = !shopAlias[linkFor];
   renderLink();
@@ -1635,19 +1692,19 @@ function renderLink() {
   const q = normName($('linkQ').value);
   const list = catalog().filter(h => h.key !== linkFor && (!q || likeScore(q,h.key) > 0)).slice(0,40);
   const box = $('linkList');
-  if (!list.length) { const d = document.createElement('div'); d.className = 'none'; d.textContent = q ? '找不到，換個字試試' : '還沒有買過或出庫的記錄'; box.replaceChildren(d); return; }
+  if (!list.length) { const d = document.createElement('div'); d.className = 'none'; d.textContent = q ? L('找不到，換個字試試','Nothing found — try another word') : L('還沒有買過或出庫的記錄','No purchase or stock-out records yet'); box.replaceChildren(d); return; }
   box.replaceChildren(...list.map(h => {
     const b = document.createElement('button');
     b.type = 'button';
     const n = document.createElement('b'); n.textContent = h.text;
     const sm = document.createElement('small');
-    sm.textContent = (shopAlias[linkFor] === h.key ? '✓ 已連 · ' : '') + catalogNote(h);
+    sm.textContent = (shopAlias[linkFor] === h.key ? L('✓ 已連 · ','✓ Linked · ') : '') + catalogNote(h);
     b.append(n,sm);
     b.onclick = () => {
       if (!needDb()) return;
       write(fs.setDoc(refOf.shop(),{aliases:{[linkFor]:h.key}},{merge:true})).catch(()=>{});
       $('linkDlg').close();
-      toast(`已連到「${h.text}」`);
+      toast(L(`已連到「${h.text}」`,`Linked to “${h.text}”`));
     };
     return b;
   }));
@@ -1658,7 +1715,7 @@ $('linkOff').onclick = () => {
   if (!needDb()) return;
   write(fs.setDoc(refOf.shop(),{aliases:{[linkFor]:fs.deleteField()}},{merge:true})).catch(()=>{});
   $('linkDlg').close();
-  toast('已取消連結');
+  toast(L('已取消連結','Unlinked'));
 };
 async function toggleShift(s,n) {
   if (viewDate > today || !needDb()) return;
@@ -1666,25 +1723,25 @@ async function toggleShift(s,n) {
   const on = !!((shiftDay(d)[n]||{})[s]);
   if (!on && d !== today) return; // 只能補按今天；以前的日子只能取消按錯的
   if (on) {
-    if (!await confirmIt(`取消 ${n} ${d===today?'今天':shortDay(d)} 在 ${storeName(s)} 上班？`)) return;
+    if (!await confirmIt(L(`取消 ${n} ${d===today?'今天':shortDay(d)} 在 ${storeName(s)} 上班？`,`Remove ${n} from ${storeName(s)} ${d===today?'today':'on '+shortDay(d)}?`))) return;
     write(fs.setDoc(refOf.shifts(mo),{[d]:{[n]:{[s]:fs.deleteField()}}},{merge:true})).catch(()=>{});
     return;
   }
   const other = storesOf(d,n).filter(x => x !== s);
-  if (other.length && !await confirmIt(`⚠ ${n} 今天已經按了 ${storeName(other[0])}。兩間店都按會被標成「有問題」，老闆要另外確認。確定也要加 ${storeName(s)} 嗎？`)) return;
+  if (other.length && !await confirmIt(L(`⚠ ${n} 今天已經按了 ${storeName(other[0])}。兩間店都按會被標成「有問題」，老闆要另外確認。確定也要加 ${storeName(s)} 嗎？`,`⚠ ${n} already checked in at ${storeName(other[0])} today. Checking in at both stores gets flagged for the owner to review. Add ${storeName(s)} too?`))) return;
   write(fs.setDoc(refOf.shifts(mo),{[d]:{[n]:{[s]:new Date().toISOString()}}},{merge:true})).catch(()=>{});
   if (!name) setName(n);
-  toast(`${n} 今天在 ${storeName(s)} 上班`);
+  toast(L(`${n} 今天在 ${storeName(s)} 上班`,`${n} is working at ${storeName(s)} today`));
 }
 function renderShopPart(id,el) {
   const {toBuy,done} = shopItems(id);
   const c = el.querySelector('.scount');
-  setText(c, toBuy.length ? `${toBuy.length} 樣還沒買` : '');
+  setText(c, toBuy.length ? L(`${toBuy.length} 樣還沒買`,`${toBuy.length} to buy`) : '');
   c.classList.toggle('warn',toBuy.length > 0);
   syncList(el.querySelector('.shoplist'),toBuy,t => t.id,shopRow(false),fillShop);
   syncList(el.querySelector('.donelist'),done,t => t.id,shopRow(true),fillShop);
   el.querySelector('.shopdone').hidden = !done.length;
-  setText(el.querySelector('.shopdone summary'),`這週已買 ${done.length} 樣`);
+  setText(el.querySelector('.shopdone summary'),L(`這週已買 ${done.length} 樣`,`Bought this week: ${done.length}`));
 }
 function renderShop() {}
 async function addShop(text,store) {
@@ -1692,7 +1749,7 @@ async function addShop(text,store) {
   text = text.trim();
   if (!text) return false;
   const same = shopItems(store).toBuy.find(t => normName(t.text) === normName(text));
-  if (same) { toast(`「${same.text}」已經在清單上了`); return false; }
+  if (same) { toast(L(`「${same.text}」已經在清單上了`,`“${same.text}” is already on the list`)); return false; }
   const who = await needName();
   if (!who) return false;
   write(fs.setDoc(refOf.shop(),{items:{[uid()]:{text,store,by:who,createdAt:new Date().toISOString(),boughtBy:'',boughtAt:''}}},{merge:true})).catch(()=>{});
@@ -1710,7 +1767,7 @@ $('parts').addEventListener('click', async e => {
   const id = el.dataset.key, t = shopping[id];
   if (!t) return;
   const set = f => write(fs.setDoc(refOf.shop(),{items:{[id]:f}},{merge:true})).catch(()=>{});
-  if (e.target.dataset.act === 'del') { if (await confirmIt(`刪除「${t.text}」？`)) write(fs.setDoc(refOf.shop(),{items:{[id]:fs.deleteField()}},{merge:true})).catch(()=>{}); return; }
+  if (e.target.dataset.act === 'del') { if (await confirmIt(delQ(t.text))) write(fs.setDoc(refOf.shop(),{items:{[id]:fs.deleteField()}},{merge:true})).catch(()=>{}); return; }
   const act = e.target.dataset.act;
   if (act === 'unbuy') return set({boughtBy:'',boughtAt:''});
   if (act === 'link') return openLink(t);
@@ -1718,7 +1775,7 @@ $('parts').addEventListener('click', async e => {
     const who = await needName();
     if (!who) return;
     set({boughtBy:who,boughtAt:new Date().toISOString()});
-    toast(`已買：${t.text}`);
+    toast(L(`已買：${t.text}`,`Bought: ${t.text}`));
   }
 });
 
@@ -1733,7 +1790,7 @@ async function addTask(s) {
   let dueDay = dueSel.value;
   if (dueSel.value === 'pick') {
     dueDay = dateEl.value;
-    if (!dueDay) { dateEl.focus(); toast('請選日期'); return; }
+    if (!dueDay) { dateEl.focus(); toast(L('請選日期','Pick a date')); return; }
   }
   if (dueDay < today) dueDay = today;
   const id = uid();
@@ -1742,7 +1799,7 @@ async function addTask(s) {
   p.el.querySelector('.i-who').value = '';
   dueSel.value = viewDate > today ? viewDate : today; // 新增完回到預設日期，下一筆才不會不小心又加到別天
   dateEl.value = ''; dateEl.hidden = true;
-  if (dueDay !== viewDate) toast(`已加到 ${dueDay===addDays(today,1)?'明天':shortDay(dueDay)}，到時候會出現在那天`);
+  if (dueDay !== viewDate) toast(L(`已加到 ${dueDay===addDays(today,1)?'明天':shortDay(dueDay)}，到時候會出現在那天`,`Added for ${dueDay===addDays(today,1)?'tomorrow':shortDay(dueDay)} — it’ll show up that day`));
   inp.focus();
 }
 function addDaily(s) {
@@ -1752,9 +1809,10 @@ function addDaily(s) {
   if (!v) { inp.focus(); return; }
   const tpl = templateOf(s);
   const daySel = parts[s].el.querySelector('.i-days');
-  const days = daySel.value === '' ? [] : [Number(daySel.value)];
-  saveTpl(s,{[uid()]:{text:v,order:tpl.length ? (tpl[tpl.length-1].order||0)+1 : 1,created:today,days}});
-  if (days.length && days[0] !== parseDay(viewDate).getDay()) toast(`已新增，每週${WEEK[days[0]]}才會出現`);
+  const f = parseFreq(daySel.value);
+  saveTpl(s,{[uid()]:{text:v,order:tpl.length ? (tpl[tpl.length-1].order||0)+1 : 1,created:today,...f}});
+  if (isMonthly(f)) { const due = monthDue(f,viewDate.slice(0,7)); if (viewDate < due) toast(L(`已新增，${freqLabel(f)}會出現，沒做會一直留到做完`,`Added (${freqLabel(f)}). It stays on the list until done.`)); }
+  else if (f.days.length && f.days[0] !== parseDay(viewDate).getDay()) toast(L(`已新增，每週${WEEK[f.days[0]]}才會出現`,`Added — shows up every ${WEEK_LONG[f.days[0]]}`));
   inp.value = '';
   daySel.value = '';
   inp.focus();
@@ -1769,6 +1827,14 @@ async function toggleTask(s,id) {
 }
 async function toggleDaily(s,id) {
   if (viewDate !== today || !needDb()) return;
+  const mt = templateOf(s).find(t => t.id === id);
+  if (mt && isMonthly(mt)) {
+    const mo = today.slice(0,7);
+    if (monthChecks(s,mo)[id]) return write(fs.setDoc(refOf.board(s),{mchecks:{[mo]:{[id]:fs.deleteField()}}},{merge:true})).catch(()=>{});
+    const who = await needName();
+    if (!who) return;
+    return write(fs.setDoc(refOf.board(s),{mchecks:{[mo]:{[id]:{by:who,at:new Date().toISOString(),day:today,text:mt.text}}}},{merge:true})).catch(()=>{});
+  }
   const cur = (data[s].checks[today]||{})[id];
   if (cur) return write(fs.setDoc(refOf.checks(s,today),{items:{[id]:fs.deleteField()}},{merge:true})).catch(()=>{});
   const who = await needName();
@@ -1789,7 +1855,7 @@ $('parts').addEventListener('click', async e => {
   if (e.target.matches('.c-tpl')) return openTpl(s);
   if (e.target.matches('.c-save')) return saveCount(s);
   if (e.target.matches('.p-remove')) {
-    if (await confirmIt(`移除「${storeName(s)}」？資料會保留。`)) write(fs.setDoc(refOf.cfg(),{stores:{[s]:{hidden:true}}},{merge:true})).catch(()=>{});
+    if (await confirmIt(L(`移除「${storeName(s)}」？資料會保留。`,`Remove “${storeName(s)}”? Its data is kept.`))) write(fs.setDoc(refOf.cfg(),{stores:{[s]:{hidden:true}}},{merge:true})).catch(()=>{});
     return;
   }
   const row = e.target.closest('.row');
@@ -1797,7 +1863,7 @@ $('parts').addEventListener('click', async e => {
   if (row.closest('.tasks')) {
     if (e.target.matches('.x')) {
       const t = (board(s).tasks||{})[row.dataset.key];
-      if (t && needDb() && await confirmIt(`刪除「${t.text}」？`))
+      if (t && needDb() && await confirmIt(delQ(t.text)))
         write(fs.setDoc(refOf.board(s),{tasks:{[row.dataset.key]:fs.deleteField()}},{merge:true})).catch(()=>{});
       return;
     }
@@ -1839,7 +1905,7 @@ function addStore() {
   $('storeDlg').close();
   curStore = id;
   LS.set('sl.cur',id);
-  toast(`已新增 ${n}`);
+  toast(L(`已新增 ${n}`,`Added ${n}`));
 }
 $('storeOk').onclick = addStore;
 enterKey($('storeName'),addStore);
@@ -1849,15 +1915,15 @@ let tplStore = 'mv';
 function openTpl(s) { tplStore = s; renderTpl(); $('tplDlg').showModal(); }
 function renderTpl() {
   const tpl = templateOf(tplStore);
-  setText($('tplTitle'),`${storeName(tplStore)} 固定事項`);
+  setText($('tplTitle'),L(`${storeName(tplStore)} 固定事項`,`${storeName(tplStore)} routine tasks`));
   syncList($('tplList'),tpl,t => t.id,() => {
     const el = document.createElement('div');
     el.className = 'tplrow';
-    el.innerHTML = '<input class="field" maxlength="120" aria-label="項目名稱"><select class="tdays" aria-label="哪幾天要做">'+DAY_OPTS+'</select><button class="mv" data-dir="-1" aria-label="上移">↑</button><button class="mv" data-dir="1" aria-label="下移">↓</button><button class="x" aria-label="刪除">×</button>';
+    el.innerHTML = `<input class="field" maxlength="120" aria-label="${L('項目名稱','Item name')}"><select class="tdays" aria-label="${L('哪幾天要做','How often')}">${DAY_OPTS}</select><button class="mv" data-dir="-1" aria-label="${L('上移','Move up')}">↑</button><button class="mv" data-dir="1" aria-label="${L('下移','Move down')}">↓</button><button class="x" aria-label="${L('刪除','Delete')}">×</button>`;
     return el;
   },(el,t) => {
     setVal(el.querySelector('input'),t.text||'');
-    setVal(el.querySelector('.tdays'), t.days && t.days.length ? String(t.days[0]) : '');
+    setVal(el.querySelector('.tdays'), freqValue(t));
     const i = tpl.findIndex(x => x.id === t.id);
     el.querySelector('[data-dir="-1"]').disabled = i === 0;
     el.querySelector('[data-dir="1"]').disabled = i === tpl.length-1;
@@ -1870,8 +1936,8 @@ $('tplList').addEventListener('change', e => {
   const saved = (board(tplStore).template||{})[id] || {};
   // 沒網路存不了：馬上改回原本的，不要讓畫面看起來像改好了
   if (e.target.matches('.tdays')) {
-    if (!needDb()) { e.target.value = saved.days && saved.days.length ? String(saved.days[0]) : ''; return; }
-    saveTpl(tplStore,{[id]:{days: e.target.value === '' ? [] : [Number(e.target.value)]}});
+    if (!needDb()) { e.target.value = freqValue(saved); return; }
+    saveTpl(tplStore,{[id]:parseFreq(e.target.value)});
     return;
   }
   if (!e.target.matches('input')) return;
@@ -1893,7 +1959,7 @@ $('tplList').addEventListener('click', async e => {
   } else if (e.target.matches('.x')) {
     const t = (board(tplStore).template||{})[id];
     $('tplDlg').close();
-    if (await confirmIt(`刪除「${t?.text||''}」？`)) await saveTpl(tplStore,{[id]:fs.deleteField()});
+    if (await confirmIt(delQ(t?.text||''))) await saveTpl(tplStore,{[id]:fs.deleteField()});
     openTpl(tplStore);
   }
 });
@@ -1930,13 +1996,13 @@ async function saveCount(s) {
   const hint = el.querySelector('.c-hint');
   const fail = t => { hint.classList.add('err'); setText(hint,t); };
   hint.classList.remove('err');
-  if (!fs || navigator.onLine === false || !serverOk) return fail('沒有網路，這筆沒有存，數字還在。連上網路後再按一次。');
+  if (!fs || navigator.onLine === false || !serverOk) return fail(L('沒有網路，這筆沒有存，數字還在。連上網路後再按一次。','No network — not saved, but your numbers are kept. Try again once online.'));
   const dr = p.draft, total = draftTotal(dr);
-  if (total === 0) return fail('請先填入各面額數量');
+  if (total === 0) return fail(L('請先填入各面額數量','Enter how many of each bill first'));
   let time = nowHHMM();
   if (d !== today) {
     time = el.querySelector('.c-time').value;
-    if (!time) { el.querySelector('.c-time').focus(); return fail('請填點鈔時間'); }
+    if (!time) { el.querySelector('.c-time').focus(); return fail(L('請填點鈔時間','Enter the time of the count')); }
   }
   const who = await needName();
   if (!who) return;
@@ -1947,26 +2013,26 @@ async function saveCount(s) {
   if (reason) rec.reason = reason;
   const btn = el.querySelector('.c-save');
   btn.disabled = true;
-  setText(btn,'儲存中…');
+  setText(btn,L('儲存中…','Saving…'));
   try {
     if (isLinked(s)) await track(pushCountToMain(rec));
     else { const id = uid(); await track(fs.setDoc(refOf.cash(s),{[id]:{...rec,id}},{merge:true})); }
     LS.del(p.draftKey);
     p.draftKey = '';
-    toast(`已存入 ${money(total)}，${hhmmLabel(time)}`);
+    toast(L(`已存入 ${money(total)}，${hhmmLabel(time)}`,`Saved ${money(total)} at ${hhmmLabel(time)}`));
   } catch (e) {
     console.error(e);
-    fail(e.message === 'main-too-big' ? '主系統資料已接近上限，這筆沒有存。'
-      : String(e.message).startsWith('main-') ? '主系統資料格式不符，這筆沒有存。'
-      : '儲存失敗，數字還在，請檢查 WiFi 再試一次。');
+    fail(e.message === 'main-too-big' ? L('主系統資料已接近上限，這筆沒有存。','Main system data is nearly full — not saved.')
+      : String(e.message).startsWith('main-') ? L('主系統資料格式不符，這筆沒有存。','Main system data format didn’t match — not saved.')
+      : L('儲存失敗，數字還在，請檢查 WiFi 再試一次。','Save failed. Your numbers are kept — check WiFi and try again.'));
   }
   btn.disabled = false;
-  setText(btn,'存入記錄');
+  setText(btn,L('存入記錄','Save count'));
   render();
 }
 
 /* ---------- 自動更新：網站換了新版，這裡自己會換，不用重新加主畫面 ---------- */
-const APP_VERSION = '20261115112950';
+const APP_VERSION = '20261201161500';
 let newVersionReady = false;
 function safeToReload() {
   const a = document.activeElement;
@@ -1993,7 +2059,7 @@ function tryReload() {
   if (b.dataset.update !== '1') {
     b.dataset.update = '1';
     b.hidden = false;
-    b.textContent = '有新版本，打完這筆後會自動更新（或點這裡馬上更新）';
+    b.textContent = L('有新版本，打完這筆後會自動更新（或點這裡馬上更新）','New version available — it updates when you finish (or tap here to update now)');
     b.style.cursor = 'pointer';
     b.onclick = () => { if (!pendingWrites.size) location.replace(location.pathname + '?v=' + Date.now()); };
   }
@@ -2018,6 +2084,15 @@ function tick() {
 }
 setInterval(tick,30000);
 document.addEventListener('visibilitychange',() => { if (!document.hidden) tick(); });
+
+/* ---------- 中文 / English 切換 ---------- */
+$('langBtn').onclick = () => {
+  if (pendingWrites.size) { toast(L('還有東西在上傳，等一下再切換','Still saving — try again in a moment')); return; }
+  LS.set('sl.lang', EN ? 'zh' : 'en');
+  try { sessionStorage.setItem('sl.view', viewDate); } catch {}
+  location.reload();
+};
+applyLang();
 
 /* ---------- start ---------- */
 setName(name);
@@ -2044,7 +2119,7 @@ render();
     renderSync();
   } catch (e) {
     console.error(e);
-    dbError = '資料庫程式載入失敗。如果你是在聊天視窗的預覽裡看，請把檔案上傳到網站後，用瀏覽器打開；否則請檢查 WiFi 後重新整理。';
+    dbError = EN ? 'Couldn’t load the database code. Check WiFi and refresh. (In a chat preview it won’t work — open the uploaded site in a browser.)' : '資料庫程式載入失敗。如果你是在聊天視窗的預覽裡看，請把檔案上傳到網站後，用瀏覽器打開；否則請檢查 WiFi 後重新整理。';
     render();
   }
 })();
