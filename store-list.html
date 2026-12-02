@@ -257,6 +257,20 @@ dialog h2{font-size:17px;font-weight:700;margin-bottom:12px}
 .add .i-cwho{min-height:40px;max-width:110px}
 .s-clean .row:not(.ro) .t{cursor:text;text-decoration:underline dotted var(--border);text-underline-offset:4px}
 .s-clean .row .t-edit{width:100%;min-height:36px;font-size:15px;padding:0 8px}
+/* 做完的打掃項目縮成一行小字 */
+.s-clean .row.done{min-height:32px;padding:3px 0;gap:8px}
+.s-clean .row.done .check{width:18px;height:18px}
+.s-clean .row.done .check::after{left:5px;top:1px;width:5px;height:9px}
+.s-clean .row.done .body{font-size:13px;line-height:1.3}
+.s-clean .row.done .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:line-through}
+.s-clean .row.done .m{font-size:11px}
+.s-clean .row.done .cwho{min-height:26px;font-size:12px;max-width:84px;border-color:transparent;background:transparent;color:var(--sub)}
+/* 本月打掃的人 */
+.crew{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--white);border:1px solid var(--border)}
+.crew-l{font-size:13px;color:var(--sub);font-weight:600}
+.crew-n{flex:1;min-width:0;font-size:16px;font-weight:700;color:var(--c,var(--ink))}
+.crew-n.none{font-size:14px;font-weight:400;color:var(--faint)}
+.crew-b{flex:none}
 .tplrow .mv{width:34px;height:40px;color:var(--sub);flex:none}
 .tplrow .mv:disabled{opacity:.25}
 html[lang=en] .add .i-days,html[lang=en] .tplrow .tdays{width:124px}
@@ -349,6 +363,12 @@ html[lang=en] .total small::after{content:': '}
   <div class="names" id="whoNames"></div>
   <div class="hint" data-en="Names with a gray dashed border already checked in at another store today.">灰色虛線的人今天已經在另一間店按過了。</div>
   <div class="foot"><button class="btn line" id="whoCancel" data-en="Cancel">取消</button></div>
+</dialog>
+<dialog id="crewDlg" aria-labelledby="crewTitle">
+  <h2 id="crewTitle"></h2>
+  <div class="names" id="crewNames"></div>
+  <div class="hint" data-en="Tap to add or remove. Each month is picked separately. The “Assign” menus will only list these people.">點名字加入或取消，每個月分開選。下面「指派」的選單只會列出這些人。</div>
+  <div class="foot"><button class="btn" id="crewDone" data-en="Done">完成</button></div>
 </dialog>
 <dialog id="linkDlg" aria-labelledby="linkTitle">
   <h2 id="linkTitle"></h2>
@@ -933,8 +953,10 @@ const cleanOf = s => Object.entries(board(s).clean||{})
 const cleanDone = (s,mo) => (board(s).cleanDone||{})[mo] || {};
 // 誰打掃哪裡：存在 board.cleanWho[月份][項目]；每個月各自指派，不沿用上個月
 const cleanWhoFor = (s,mo,id) => ((board(s).cleanWho||{})[mo]||{})[id] || '';
-function fillWho(sel,cur,blank) {
-  const names = cur && !staff.includes(cur) ? [...staff,cur] : staff;
+// 本月打掃的人：board.cleanCrew[月份] = {名字: 加入的順序}
+const cleanCrew = (s,mo) => Object.entries((board(s).cleanCrew||{})[mo]||{}).filter(([,v]) => v).sort((a,b) => a[1]-b[1]).map(([n]) => n);
+function fillWho(sel,cur,blank,pool=staff) {
+  const names = cur && !pool.includes(cur) ? [...pool,cur] : pool;
   const sig = blank + '|' + names.join('|');
   if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.replaceChildren(new Option(blank,''),...names.map(n => new Option(n,n))); }
   if (sel.value !== cur) sel.value = cur;
@@ -1039,7 +1061,7 @@ function renderUpcoming() {
   const months = [today.slice(0,7), ymd(new Date(ty,tm,1)).slice(0,7)];
   stores().forEach(st => templateOf(st.id).filter(isMonthly).forEach(t => months.forEach(mo => {
     const due = monthDue(t,mo);
-    if (due > today && due <= end && (!t.created || t.created <= due)) (byDay[due] = byDay[due] || []).push({id:'m'+t.id,text:`${t.text}（${freqLabel(t)}）`,store:st.id});
+    if (due > today && due <= end && (!t.created || t.created <= due)) (byDay[due] = byDay[due] || []).push({id:'m'+t.id,text:t.text + L(`（${freqLabel(t)}）`,` (${freqLabel(t)})`),store:st.id});
   })));
   const days = Object.keys(byDay).sort();
   $('up').hidden = !days.length;
@@ -1170,6 +1192,7 @@ function makePart(id) {
     <section class="sec s-clean">
       <h3><span class="num">4</span>🧹 ${L('每月打掃','Monthly cleaning')}<small class="ccount"></small></h3>
       <div class="panel">
+      <div class="crew"><span class="crew-l"></span><span class="crew-n"></span><button class="link crew-b">${L('選人','Pick')}</button></div>
       <div class="list clean"></div>
       <div class="none n-clean" hidden></div>
       <div class="add q-clean">
@@ -1324,6 +1347,13 @@ function renderPart(s) {
   const [cy,cm] = mo.split('-').map(Number);
   const daysLeft = new Date(cy,cm,0).getDate() - parseDay(today).getDate();
   const crows = cleanRows(id,d), cdone = crows.filter(r => r.check).length;
+  const crew = cleanCrew(id,mo), pool = crew.length ? crew : staff;
+  setText(el.querySelector('.crew-l'), L(`${cm}月打掃：`,`${new Date(cy,cm-1,1).toLocaleDateString('en-US',{month:'short'})} crew:`));
+  const cn = el.querySelector('.crew-n');
+  setText(cn, crew.length ? crew.join(', ') : (pastMo ? L('沒有選','None') : L('還沒選人','Not picked yet')));
+  cn.classList.toggle('none',!crew.length);
+  el.querySelector('.crew-b').hidden = pastMo;
+  el.querySelector('.crew').hidden = pastMo && !crew.length;
   syncList(el.querySelector('.clean'),crows,r => r.id,() => {
     const r = makeRow();
     const w = document.createElement('select');
@@ -1332,7 +1362,7 @@ function renderPart(s) {
     return r;
   },(r,x) => {
     const w = r.querySelector('.cwho');
-    fillWho(w,x.who,L('指派','Assign'));
+    fillWho(w,x.who,L('指派','Assign'),pool);
     w.disabled = pastMo;
     w.hidden = pastMo && !x.who;
     r.classList.toggle('done',!!x.check);
@@ -1359,7 +1389,7 @@ function renderPart(s) {
   setText(nc, pastMo ? L('這個月沒有打掃項目','No cleaning items this month') : L('還沒有項目。在下面加上每個月要打掃的地方，例如：冷氣濾網、冰箱、窗戶。','No items yet. Add what needs cleaning every month — e.g. AC filter, fridge, windows.'));
   nc.hidden = crows.length > 0;
   el.querySelector('.q-clean').hidden = pastMo;
-  { const iw = el.querySelector('.i-cwho'); fillWho(iw,iw.value,L('誰打掃','Who')); }
+  { const iw = el.querySelector('.i-cwho'); fillWho(iw,iw.value,L('誰打掃','Who'),pool); }
   el.querySelector('.c-cedit').hidden = pastMo || !cleanOf(id).length;
 
   const left = rows.length-doneN+tasks.filter(t=>!t.done).length;
@@ -1936,6 +1966,32 @@ function renameClean(s,row) {
   inp.addEventListener('keydown',e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); });
   inp.addEventListener('blur',() => finish(true));
 }
+let crewStore = '', crewMonth = '';
+function openCrew(s) {
+  crewStore = s; crewMonth = viewDate.slice(0,7);
+  const [y,m] = crewMonth.split('-').map(Number);
+  setText($('crewTitle'),L(`${storeName(s)} ${m}月誰打掃？`,`Who cleans ${storeName(s)} in ${new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long'})}?`));
+  renderCrew();
+  $('crewDlg').showModal();
+}
+function renderCrew() {
+  const on = new Set(cleanCrew(crewStore,crewMonth));
+  const names = [...staff,...[...on].filter(n => !staff.includes(n))];
+  $('crewNames').replaceChildren(...names.map(n => {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.classList.toggle('on',on.has(n));
+    b.setAttribute('aria-pressed',String(on.has(n)));
+    b.onclick = () => {
+      if (!needDb()) return;
+      const add = !b.classList.contains('on');
+      b.classList.toggle('on',add); b.setAttribute('aria-pressed',String(add));
+      write(fs.setDoc(refOf.board(crewStore),{cleanCrew:{[crewMonth]:{[n]: add ? Date.now() : fs.deleteField()}}},{merge:true})).catch(()=>{});
+    };
+    return b;
+  }));
+}
+$('crewDone').onclick = () => $('crewDlg').close();
 async function toggleClean(s,id) {
   const mo = today.slice(0,7);
   if (viewDate.slice(0,7) !== mo || !needDb()) return;
@@ -1984,6 +2040,7 @@ $('parts').addEventListener('click', async e => {
   if (e.target.matches('.c-tpl')) return openTpl(s);
   if (e.target.matches('.b-clean')) return addClean(s);
   if (e.target.matches('.c-cedit')) return openTpl(s,'clean');
+  if (e.target.matches('.crew-b')) return openCrew(s);
   if (e.target.matches('.c-save')) return saveCount(s);
   if (e.target.matches('.p-remove')) {
     if (await confirmIt(L(`移除「${storeName(s)}」？資料會保留。`,`Remove “${storeName(s)}”? Its data is kept.`))) write(fs.setDoc(refOf.cfg(),{stores:{[s]:{hidden:true}}},{merge:true})).catch(()=>{});
@@ -2182,11 +2239,11 @@ async function saveCount(s) {
 }
 
 /* ---------- 自動更新：網站換了新版，這裡自己會換，不用重新加主畫面 ---------- */
-const APP_VERSION = '20261202112500';
+const APP_VERSION = '20261202113500';
 let newVersionReady = false;
 function safeToReload() {
   const a = document.activeElement;
-  const typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value;
+  const typing = a && /INPUT|TEXTAREA/.test(a.tagName) && !/^(date|time|checkbox|radio|button)$/.test(a.type) && a.value; // 選單不算在打字，不然焦點停在選單上就永遠不更新
   const dialogOpen = !!document.querySelector('dialog[open]');
   return !pendingWrites.size && !typing && !dialogOpen;
 }
