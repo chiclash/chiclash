@@ -927,7 +927,6 @@ function dailyRows(s,d) {
     if (isMonthly(t)) {
       const due = monthDue(t,mo), c = mdone[t.id];
       if (d < due) return false;
-      if (d > today) return d === due;
       return !c || c.day >= d;   // 還沒做 → 從到期那天一直留到做完（最多到月底）
     }
     return !t.days || !t.days.length || t.days.includes(wd);
@@ -2032,7 +2031,7 @@ async function saveCount(s) {
 }
 
 /* ---------- 自動更新：網站換了新版，這裡自己會換，不用重新加主畫面 ---------- */
-const APP_VERSION = '20261201161500';
+const APP_VERSION = '20261201174000';
 let newVersionReady = false;
 function safeToReload() {
   const a = document.activeElement;
