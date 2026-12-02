@@ -249,6 +249,14 @@ dialog h2{font-size:17px;font-weight:700;margin-bottom:12px}
 .names button:hover{border-color:var(--border2);background:var(--bg)}
 .names button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .tplrow{display:flex;align-items:center;gap:2px;padding:4px 0}
+.tplrow.noday .tdays{display:none}
+.s-clean .mo{font-weight:700;color:var(--ink);margin-right:6px}
+.cwho{flex:none;max-width:120px;min-height:36px;border:1px solid var(--border);border-radius:6px;background:var(--white);padding:0 6px;font-size:14px;font-weight:600;color:var(--c,var(--ink));outline:none}
+.cwho.unset{color:var(--sub);font-weight:400}
+.cwho:disabled{opacity:1;border-color:transparent;background:transparent;-webkit-appearance:none;appearance:none;text-align:right}
+.add .i-cwho{min-height:40px;max-width:110px}
+.s-clean .row:not(.ro) .t{cursor:text;text-decoration:underline dotted var(--border);text-underline-offset:4px}
+.s-clean .row .t-edit{width:100%;min-height:36px;font-size:15px;padding:0 8px}
 .tplrow .mv{width:34px;height:40px;color:var(--sub);flex:none}
 .tplrow .mv:disabled{opacity:.25}
 html[lang=en] .add .i-days,html[lang=en] .tplrow .tdays{width:124px}
@@ -918,6 +926,27 @@ function monthDue(t,mo) { // 這個月哪一天要做（月底、或這個月沒
   return `${mo}-${pad(!t.mday || t.mday > last ? last : t.mday)}`;
 }
 const monthChecks = (s,mo) => (board(s).mchecks||{})[mo] || {};
+// 每月打掃：清單存在 board.clean，打掃記錄存在 board.cleanDone[月份]。這個月內哪天做都可以，下個月重新開始
+const cleanOf = s => Object.entries(board(s).clean||{})
+  .map(([id,v]) => ({id,...v}))
+  .sort((a,b) => (a.order||0)-(b.order||0) || a.id.localeCompare(b.id));
+const cleanDone = (s,mo) => (board(s).cleanDone||{})[mo] || {};
+// 誰打掃哪裡：存在 board.cleanWho[月份][項目]；每個月各自指派，不沿用上個月
+const cleanWhoFor = (s,mo,id) => ((board(s).cleanWho||{})[mo]||{})[id] || '';
+function fillWho(sel,cur,blank) {
+  const names = cur && !staff.includes(cur) ? [...staff,cur] : staff;
+  const sig = blank + '|' + names.join('|');
+  if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.replaceChildren(new Option(blank,''),...names.map(n => new Option(n,n))); }
+  if (sel.value !== cur) sel.value = cur;
+  sel.classList.toggle('unset',!cur);
+}
+function cleanRows(s,d) {
+  const mo = d.slice(0,7), done = cleanDone(s,mo);
+  const list = cleanOf(s).filter(t => mo >= today.slice(0,7) || !t.created || t.created.slice(0,7) <= mo);
+  const ids = new Set(list.map(t => t.id));
+  const gone = Object.entries(done).filter(([id]) => !ids.has(id)).map(([id,c]) => ({id,text:c.text,order:1e15}));
+  return [...list,...gone].map(t => ({...t,check:done[t.id]||null,who:cleanWhoFor(s,mo,t.id)}));
+}
 function dailyRows(s,d) {
   const checks = data[s]?.checks[d] || {};
   const wd = parseDay(d).getDay(), mo = d.slice(0,7);
@@ -1138,8 +1167,21 @@ function makePart(id) {
       <button class="link c-tpl" hidden>${L('編輯項目','Edit items')}</button>
       </div>
     </section>
+    <section class="sec s-clean">
+      <h3><span class="num">4</span>🧹 ${L('每月打掃','Monthly cleaning')}<small class="ccount"></small></h3>
+      <div class="panel">
+      <div class="list clean"></div>
+      <div class="none n-clean" hidden></div>
+      <div class="add q-clean">
+        <input class="field i-clean" placeholder="${L('新增每月要打掃的地方','Add something to clean monthly')}" maxlength="120" autocomplete="off" aria-label="${L('新增打掃項目','Add cleaning item')}">
+        <select class="cwho i-cwho" aria-label="${L('誰打掃','Who cleans')}"></select>
+        <button class="plus b-clean">${L('新增','Add')}</button>
+      </div>
+      <button class="link c-cedit" hidden>${L('編輯項目','Edit items')}</button>
+      </div>
+    </section>
     <section class="sec">
-      <h3><span class="num">4</span>${L('點鈔：數清楚後按「存入記錄」','Cash count: count it, then tap “Save count”')}</h3>
+      <h3><span class="num">5</span>${L('點鈔：數清楚後按「存入記錄」','Cash count: count it, then tap “Save count”')}</h3>
       <div class="panel">
       <div class="c-future none" hidden>${L('當天才能點鈔','Cash can only be counted on the day')}</div>
       <div class="c-form">
@@ -1155,7 +1197,7 @@ function makePart(id) {
       </div>
     </section>
     <section class="sec s-shop">
-      <h3><span class="num">5</span>🛒 ${L('要買的東西','To buy')}<small class="scount"></small></h3>
+      <h3><span class="num">6</span>🛒 ${L('要買的東西','To buy')}<small class="scount"></small></h3>
       <div class="panel">
       <div class="list shoplist"></div>
       <div class="add" style="margin-top:8px">
@@ -1175,6 +1217,7 @@ function makePart(id) {
   });
   enterKey(el.querySelector('.i-task'),() => addTask(id));
   enterKey(el.querySelector('.i-daily'),() => addDaily(id));
+  enterKey(el.querySelector('.i-clean'),() => addClean(id));
   enterKey(el.querySelector('.i-shop'),() => addShopFrom(id));
   const shopIn = el.querySelector('.i-shop');
   shopIn.addEventListener('input',() => renderSug(id));
@@ -1276,6 +1319,49 @@ function renderPart(s) {
   setText(el.querySelector('.dcount'),rows.length ? L(`${doneN} / ${rows.length} 完成`,`${doneN} / ${rows.length} done`) : '');
   el.querySelector('.q-daily').hidden = past;
   el.querySelector('.c-tpl').hidden = past || !templateOf(id).length;
+  /* monthly cleaning */
+  const mo = d.slice(0,7), thisMo = mo === today.slice(0,7), pastMo = mo < today.slice(0,7);
+  const [cy,cm] = mo.split('-').map(Number);
+  const daysLeft = new Date(cy,cm,0).getDate() - parseDay(today).getDate();
+  const crows = cleanRows(id,d), cdone = crows.filter(r => r.check).length;
+  syncList(el.querySelector('.clean'),crows,r => r.id,() => {
+    const r = makeRow();
+    const w = document.createElement('select');
+    w.className = 'cwho'; w.setAttribute('aria-label',L('誰打掃','Who cleans'));
+    r.querySelector('.x').before(w);
+    return r;
+  },(r,x) => {
+    const w = r.querySelector('.cwho');
+    fillWho(w,x.who,L('指派','Assign'));
+    w.disabled = pastMo;
+    w.hidden = pastMo && !x.who;
+    r.classList.toggle('done',!!x.check);
+    r.classList.toggle('ro',!thisMo);
+    const c = r.querySelector('.check');
+    c.setAttribute('aria-pressed',String(!!x.check));
+    c.setAttribute('aria-label',x.text||'');
+    c.style.visibility = mo > today.slice(0,7) ? 'hidden' : '';
+    setText(r.querySelector('.t'),x.text||'');
+    const m = r.querySelector('.m');
+    const late = !x.check && (pastMo || (thisMo && daysLeft <= 3));
+    const lateWho = x.who ? L(`（${x.who}）`,` (${x.who})`) : '';
+    setText(m, x.check ? L(`${x.check.by} ${shortDay(x.check.day)} ${clock(x.check.at)} 打掃`,`Cleaned by ${x.check.by} ${shortDay(x.check.day)} ${clock(x.check.at)}`)
+      : late ? (pastMo ? L('這個月沒打掃','Not cleaned this month') : L(`還沒打掃，這個月剩 ${daysLeft} 天`,`Not done yet — ${daysLeft} day${daysLeft===1?'':'s'} left this month`)) + lateWho : '');
+    m.hidden = !m.textContent;
+    m.classList.toggle('old',late);
+  });
+  const cc = el.querySelector('.ccount');
+  cc.replaceChildren();
+  const moTag = document.createElement('span'); moTag.className = 'mo';
+  moTag.textContent = L(`${cm}月`,new Date(cy,cm-1,1).toLocaleDateString('en-US',{month:'short'}));
+  cc.append(moTag, crows.length ? L(`${cdone} / ${crows.length} 完成`,`${cdone} / ${crows.length} done`) : '');
+  const nc = el.querySelector('.n-clean');
+  setText(nc, pastMo ? L('這個月沒有打掃項目','No cleaning items this month') : L('還沒有項目。在下面加上每個月要打掃的地方，例如：冷氣濾網、冰箱、窗戶。','No items yet. Add what needs cleaning every month — e.g. AC filter, fridge, windows.'));
+  nc.hidden = crows.length > 0;
+  el.querySelector('.q-clean').hidden = pastMo;
+  { const iw = el.querySelector('.i-cwho'); fillWho(iw,iw.value,L('誰打掃','Who')); }
+  el.querySelector('.c-cedit').hidden = pastMo || !cleanOf(id).length;
+
   const left = rows.length-doneN+tasks.filter(t=>!t.done).length;
   setText(el.querySelector('.left'),d === today ? (left ? L(`還有 ${left} 項`,`${left} left`) : L('都完成了','All done')) : '');
 
@@ -1816,6 +1902,50 @@ function addDaily(s) {
   daySel.value = '';
   inp.focus();
 }
+function addClean(s) {
+  if (!needDb()) return;
+  const inp = parts[s].el.querySelector('.i-clean');
+  const v = inp.value.trim();
+  if (!v) { inp.focus(); return; }
+  const list = cleanOf(s);
+  if (list.some(t => (t.text||'').trim().toLowerCase() === v.toLowerCase())) { toast(L(`「${v}」已經在清單上了`,`“${v}” is already on the list`)); return; }
+  const nid = uid(), who = parts[s].el.querySelector('.i-cwho').value;
+  const upd = {clean:{[nid]:{text:v,order:list.length ? (list[list.length-1].order||0)+1 : 1,created:today}}};
+  if (who) upd.cleanWho = {[viewDate.slice(0,7) < today.slice(0,7) ? today.slice(0,7) : viewDate.slice(0,7)]:{[nid]:who}};
+  write(fs.setDoc(refOf.board(s),upd,{merge:true})).catch(()=>{});
+  inp.value = '';
+  parts[s].el.querySelector('.i-cwho').value = '';
+  inp.focus();
+}
+// 點項目名稱就能直接改名（Enter 或點旁邊存檔，Esc 取消）
+function renameClean(s,row) {
+  const id = row.dataset.key, t = (board(s).clean||{})[id];
+  if (!t || !needDb()) return;
+  const box = row.querySelector('.t');
+  const inp = document.createElement('input');
+  inp.className = 'field t-edit'; inp.maxLength = 120; inp.value = t.text || '';
+  inp.setAttribute('aria-label',L('打掃項目名稱','Cleaning item name'));
+  box.hidden = true; box.after(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = save => {
+    if (done) return; done = true;
+    const v = inp.value.trim();
+    inp.remove(); box.hidden = false;
+    if (save && v && v !== t.text) { setText(box,v); write(fs.setDoc(refOf.board(s),{clean:{[id]:{text:v}}},{merge:true})).catch(()=>{}); toast(L('已改名','Renamed')); }
+  };
+  inp.addEventListener('keydown',e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); });
+  inp.addEventListener('blur',() => finish(true));
+}
+async function toggleClean(s,id) {
+  const mo = today.slice(0,7);
+  if (viewDate.slice(0,7) !== mo || !needDb()) return;
+  if (cleanDone(s,mo)[id]) return write(fs.setDoc(refOf.board(s),{cleanDone:{[mo]:{[id]:fs.deleteField()}}},{merge:true})).catch(()=>{});
+  const t = cleanOf(s).find(x => x.id === id);
+  if (!t) return;
+  const who = await needName();
+  if (!who) return;
+  write(fs.setDoc(refOf.board(s),{cleanDone:{[mo]:{[id]:{by:who,at:new Date().toISOString(),day:today,text:t.text}}}},{merge:true})).catch(()=>{});
+}
 async function toggleTask(s,id) {
   const t = (board(s).tasks||{})[id];
   if (!t || viewDate < today || !needDb()) return;
@@ -1852,6 +1982,8 @@ $('parts').addEventListener('click', async e => {
   if (e.target.matches('.b-shop')) return addShopFrom(s);
   if (e.target.matches('.b-daily')) return addDaily(s);
   if (e.target.matches('.c-tpl')) return openTpl(s);
+  if (e.target.matches('.b-clean')) return addClean(s);
+  if (e.target.matches('.c-cedit')) return openTpl(s,'clean');
   if (e.target.matches('.c-save')) return saveCount(s);
   if (e.target.matches('.p-remove')) {
     if (await confirmIt(L(`移除「${storeName(s)}」？資料會保留。`,`Remove “${storeName(s)}”? Its data is kept.`))) write(fs.setDoc(refOf.cfg(),{stores:{[s]:{hidden:true}}},{merge:true})).catch(()=>{});
@@ -1859,6 +1991,11 @@ $('parts').addEventListener('click', async e => {
   }
   const row = e.target.closest('.row');
   if (!row || row.classList.contains('si')) return;
+  if (row.closest('.clean')) {
+    if (e.target.closest('.cwho') || e.target.closest('.t-edit')) return;
+    if (e.target.closest('.t') && !row.classList.contains('ro')) return renameClean(s,row);
+    return toggleClean(s,row.dataset.key);
+  }
   if (row.closest('.tasks')) {
     if (e.target.matches('.x')) {
       const t = (board(s).tasks||{})[row.dataset.key];
@@ -1871,6 +2008,15 @@ $('parts').addEventListener('click', async e => {
   return toggleDaily(s,row.dataset.key);
 });
 $('parts').addEventListener('change', e => {
+  if (e.target.matches('.clean .cwho')) {
+    const s = e.target.closest('.part').dataset.store, id = e.target.closest('.row').dataset.key;
+    const mo = viewDate.slice(0,7), v = e.target.value;
+    if (!needDb()) { e.target.value = cleanWhoFor(s,mo,id); return; }
+    e.target.classList.toggle('unset',!v);
+    write(fs.setDoc(refOf.board(s),{cleanWho:{[mo]:{[id]:v}}},{merge:true})).catch(()=>{});
+    return;
+  }
+  if (e.target.matches('.i-cwho')) { e.target.classList.toggle('unset',!e.target.value); return; }
   if (!e.target.matches('.i-due')) return;
   const dateEl = e.target.closest('.add').querySelector('.i-date');
   dateEl.hidden = e.target.value !== 'pick';
@@ -1910,14 +2056,19 @@ $('storeOk').onclick = addStore;
 enterKey($('storeName'),addStore);
 
 /* ---------- daily item editor ---------- */
-let tplStore = 'mv';
-function openTpl(s) { tplStore = s; renderTpl(); $('tplDlg').showModal(); }
+let tplStore = 'mv', tplMode = 'daily';   // tplMode：'daily' 固定事項／'clean' 每月打掃
+const tplItems = () => tplMode === 'clean' ? cleanOf(tplStore) : templateOf(tplStore);
+const tplRaw = () => (tplMode === 'clean' ? board(tplStore).clean : board(tplStore).template) || {};
+const tplSave = obj => tplMode === 'clean'
+  ? (needDb() ? write(fs.setDoc(refOf.board(tplStore),{clean:obj},{merge:true})).catch(()=>{}) : Promise.resolve())
+  : saveTpl(tplStore,obj);
+function openTpl(s,mode='daily') { tplStore = s; tplMode = mode; $('tplList').replaceChildren(); renderTpl(); $('tplDlg').showModal(); }
 function renderTpl() {
-  const tpl = templateOf(tplStore);
-  setText($('tplTitle'),L(`${storeName(tplStore)} 固定事項`,`${storeName(tplStore)} routine tasks`));
+  const tpl = tplItems();
+  setText($('tplTitle'),tplMode === 'clean' ? L(`${storeName(tplStore)} 每月打掃`,`${storeName(tplStore)} monthly cleaning`) : L(`${storeName(tplStore)} 固定事項`,`${storeName(tplStore)} routine tasks`));
   syncList($('tplList'),tpl,t => t.id,() => {
     const el = document.createElement('div');
-    el.className = 'tplrow';
+    el.className = 'tplrow' + (tplMode === 'clean' ? ' noday' : '');
     el.innerHTML = `<input class="field" maxlength="120" aria-label="${L('項目名稱','Item name')}"><select class="tdays" aria-label="${L('哪幾天要做','How often')}">${DAY_OPTS}</select><button class="mv" data-dir="-1" aria-label="${L('上移','Move up')}">↑</button><button class="mv" data-dir="1" aria-label="${L('下移','Move down')}">↓</button><button class="x" aria-label="${L('刪除','Delete')}">×</button>`;
     return el;
   },(el,t) => {
@@ -1932,7 +2083,7 @@ function renderTpl() {
 $('tplClose').onclick = () => $('tplDlg').close();
 $('tplList').addEventListener('change', e => {
   const id = e.target.closest('.tplrow')?.dataset.key;
-  const saved = (board(tplStore).template||{})[id] || {};
+  const saved = tplRaw()[id] || {};
   // 沒網路存不了：馬上改回原本的，不要讓畫面看起來像改好了
   if (e.target.matches('.tdays')) {
     if (!needDb()) { e.target.value = freqValue(saved); return; }
@@ -1941,7 +2092,7 @@ $('tplList').addEventListener('change', e => {
   }
   if (!e.target.matches('input')) return;
   const v = e.target.value.trim();
-  if (v && needDb()) saveTpl(tplStore,{[id]:{text:v}});
+  if (v && needDb()) tplSave({[id]:{text:v}});
   else e.target.value = saved.text||'';
 });
 $('tplList').addEventListener('click', async e => {
@@ -1949,17 +2100,17 @@ $('tplList').addEventListener('click', async e => {
   if (!row) return;
   const id = row.dataset.key;
   if (e.target.matches('.mv')) {
-    const tpl = templateOf(tplStore);
+    const tpl = tplItems();
     const i = tpl.findIndex(t => t.id === id), j = i + Number(e.target.dataset.dir);
     if (!tpl[j]) return;
     const out = {};
     tpl.forEach((t,k) => { out[t.id] = {order: k===i ? j+1 : k===j ? i+1 : k+1}; });
-    saveTpl(tplStore,out);
+    tplSave(out);
   } else if (e.target.matches('.x')) {
-    const t = (board(tplStore).template||{})[id];
+    const t = tplRaw()[id];
     $('tplDlg').close();
-    if (await confirmIt(delQ(t?.text||''))) await saveTpl(tplStore,{[id]:fs.deleteField()});
-    openTpl(tplStore);
+    if (await confirmIt(delQ(t?.text||''))) await tplSave({[id]:fs.deleteField()});
+    openTpl(tplStore,tplMode);
   }
 });
 
@@ -2031,7 +2182,7 @@ async function saveCount(s) {
 }
 
 /* ---------- 自動更新：網站換了新版，這裡自己會換，不用重新加主畫面 ---------- */
-const APP_VERSION = '20261201174000';
+const APP_VERSION = '20261202112500';
 let newVersionReady = false;
 function safeToReload() {
   const a = document.activeElement;
