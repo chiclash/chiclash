@@ -2479,10 +2479,11 @@ function mergeClientTxns(clients){
     var name=(c.clientName||'').trim();
     var key=name&&techName?(techName+'||'+name):('__solo__'+i);
     if(!map[key]){
-      map[key]={techName:techName,clientName:name,svc:0,tip:0,tipPay:c.tipPay||'card',cashTipOk:false,cp:false,originalIdx:i};
+      map[key]={techName:techName,clientName:name,svc:0,orig:0,tip:0,tipPay:c.tipPay||'card',cashTipOk:false,cp:false,originalIdx:i};
       order.push(key);
     }
     map[key].svc+=gv(c.svc);
+    map[key].orig+=Math.max(gv(c.orig),gv(c.svc)); // 原價（沒打折就是服務費本身）
     map[key].tip+=gv(c.tip);
     if(gv(c.tip)>0) map[key].tipPay=c.tipPay||'card';
     if(c.cashTipOk) map[key].cashTipOk=true; // 任一筆標記即視為已收現金
@@ -3771,7 +3772,7 @@ function renderClientTable(d){
       <td style="color:var(--faint);font-size:11px;text-align:center;width:24px">${i+1}</td>
       <td style="min-width:130px"><input type="text" class='ti' placeholder="客人名字" value="${(c.clientName||'').replace(/"/g,'&quot;')}" oninput="updC(${d},${i},'clientName',this.value)" style="width:100%;box-sizing:border-box;font-size:12px;color:var(--sub);${!c.clientName?'border-color:#F0A090;background:#FFF5F3;':''}">${c.sqMissing?`<div style="font-size:9.5px;color:#B45309;margin-top:2px;white-space:nowrap" title="同步時 Square 找不到這筆，所以保留沒刪。如果是重複的就按右邊 × 刪掉；確認是對的就按「沒問題」">⚠ Square 找不到 <span onclick="updC(${d},${i},'sqMissing',false)" style="cursor:pointer;text-decoration:underline">沒問題</span></div>`:''}</td>
       <td>${buildTechSel(d,i,c)}</td>
-      <td><input type="text" inputmode="decimal" class='ti' placeholder="服務費" min="0" step="0.01" value="${c.svc||''}" oninput="updC(${d},${i},'svc',this.value)" style="width:80px"></td>
+      <td><input type="text" inputmode="decimal" class='ti' placeholder="服務費" min="0" step="0.01" value="${c.svc||''}" oninput="updC(${d},${i},'svc',this.value)" style="width:80px"><input type="text" inputmode="decimal" class='ti' placeholder="原價" value="${c.orig||''}" onchange="updC(${d},${i},'orig',this.value)" title="有打折的話填打折前的原價（Square 匯入會自動帶）。小費補款門檻用原價算；沒打折留空" style="display:block;width:80px;margin-top:3px;font-size:10.5px;padding:2px 6px;color:var(--sub)${gv(c.orig)>gv(c.svc)?';border-color:#E8C77A;background:#FFFBEF':''}"></td>
       <td>
         <div class='tgl-grp'>
           ${isGC?`<button class='tgl on-gc' onclick="setPay(${d},${i},'card',this)" title="點擊切換為刷卡">✓ GC</button>`:`
@@ -3809,13 +3810,13 @@ function renderClientTable(d){
             });
             if(anyOk)return '';
           } else if(c.cashTipOk) return '';
-          let mergedSvc=gv(c.svc), mergedTip=gv(c.tip);
+          let mergedSvc=gv(c.svc), mergedTip=gv(c.tip), mergedOrig=Math.max(gv(c.orig),gv(c.svc));
           if(clientName&&techName){
-            mergedSvc=0; mergedTip=0;
+            mergedSvc=0; mergedTip=0; mergedOrig=0;
             dayClients.forEach(function(cc){
               const ct=Array.isArray(cc.staff)&&cc.staff.length>0?cc.staff[0]:(cc.tech||'');
               if(ct===techName&&(cc.clientName||'').trim()===clientName){
-                mergedSvc+=gv(cc.svc); mergedTip+=gv(cc.tip);
+                mergedSvc+=gv(cc.svc); mergedTip+=gv(cc.tip); mergedOrig+=Math.max(gv(cc.orig),gv(cc.svc));
               }
             });
             // 只在第一筆顯示
@@ -3832,7 +3833,7 @@ function renderClientTable(d){
           }
           if(!mergedSvc)return '';
           // ClassPass客人：svc存的是打五折後的實收金額，門檻=svc×0.30（等於原價15%）；其他人照這位技師自己設定的%
-          const minT=c.cp?(mergedSvc*0.30):(mergedSvc*(cfg.bonusThreshold||15)/100);
+          const minT=c.cp?(mergedSvc*0.30):(mergedOrig*(cfg.bonusThreshold||15)/100); // 有打折用原價算
           if(mergedTip>=minT)return '';
           const supp=minT-mergedTip;
           return `<span style="color:#C0392B;font-size:11px;font-weight:600;white-space:nowrap">+$${supp.toFixed(2)}補</span>`;
@@ -4016,7 +4017,7 @@ function updC(d,i,f,v){
   var stringFields=['tech','clientName'];
   c[f]=typeof v==='boolean'?v:v===''?'':stringFields.indexOf(f)>=0?v:parseFloat(v)||0;save();
   if(f==='sqMissing'&&!v)delete c.sqMissing;
-  if(f==='tech'||f==='cashTipOk'||f==='sqMissing')renderClientTable(d);
+  if(f==='tech'||f==='cashTipOk'||f==='sqMissing'||f==='orig')renderClientTable(d);
   if(f==='clientName'||f==='svc'||f==='tech')renderMemberDetectBanner(d);
   updateDaySummary(d);updateAll();
 }
@@ -8064,7 +8065,8 @@ function buildTipDayBody(d){
         var isCP2=mergedForCl?mergedForCl.cp:(cl.c&&cl.c.cp);
         if(!cashOk&&mergedSvc2>0){
           // ClassPass客人：svc存的是打五折後的實收金額，門檻=svc×0.30（等於原價15%）
-          var minT2=isCP2?Math.round(mergedSvc2*0.30*100)/100:Math.round(mergedSvc2*(cfg2.bonusThreshold||15)/100*100)/100;
+          var mergedOrig2=mergedForCl?mergedForCl.orig:Math.max(gv(cl.c&&cl.c.orig),gv(cl.svc));
+          var minT2=isCP2?Math.round(mergedSvc2*0.30*100)/100:Math.round(Math.max(mergedOrig2,mergedSvc2)*(cfg2.bonusThreshold||15)/100*100)/100; // 有打折用原價算
           if(mergedTip2<minT2)suppAmt=Math.round((minT2-mergedTip2)*100)/100;
         }
       }
@@ -8114,7 +8116,7 @@ function buildTipDayBody(d){
     var cfg3=staffPayCfg(tn);
     if((cfg3.bonusType!=='minTip'&&cfg3.bonusType!=='minTipPooled')||!mc.svc)return;
     if(mc.cashTipOk)return; // 已標記現金已收
-    var minT3=mc.cp?Math.round(mc.svc*0.30*100)/100:Math.round(mc.svc*(cfg3.bonusThreshold||15)/100*100)/100; // ClassPass客人固定用svc×0.30（等於原價15%）
+    var minT3=cpMinTip(mc,(cfg3.bonusThreshold||15)/100); // ClassPass客人固定用svc×0.30（等於原價15%）
     if(mc.tip>=minT3)return;
     var s2=Math.round((minT3-mc.tip)*100)/100;
     totalSupp2=Math.round((totalSupp2+s2)*100)/100;
@@ -8978,7 +8980,9 @@ function calcStaffMonthSales(name){
 // 非 ClassPass 的客人，還是照這位技師自己設定的門檻（staffTipPct）計算 svc × 門檻%，不受影響。
 function cpMinTip(mc, staffTipPct){
   if(mc.cp) return Math.round(mc.svc*0.30*100)/100;
-  return Math.round(mc.svc*staffTipPct*100)/100;
+  // 打折是老闆的事：有打折（Holiday special、First time、會員價…）一律用「原價」算門檻
+  var base=Math.max(gv(mc.orig),gv(mc.svc));
+  return Math.round(base*staffTipPct*100)/100;
 }
 
 function buildStaffReportData(){
@@ -9148,7 +9152,7 @@ function buildStaffReportData(){
         }
       });
       bossSupp=Math.round(perTxnSupp*100)/100;
-      if(bossSupp>0)bossSuppLabel='逐筆小費不足 '+(cfg.bonusThreshold||15)+'%（ClassPass固定15%）補差額';
+      if(bossSupp>0)bossSuppLabel='逐筆小費不足 '+(cfg.bonusThreshold||15)+'%（有打折用原價算，ClassPass固定原價15%）補差額';
     } else if(cfg.bonusType==='minTipPooled'){
       // 小費在「小費分配頁」已經逐筆分好（技師＋員工管理勾選的夥伴、結帳時有打卡在班的人；手動改過的以手動為準），
       // 這裡直接用分好的結果（totalTip），不再整天重新平分一次，兩邊數字才會一樣。
@@ -9178,7 +9182,7 @@ function buildStaffReportData(){
         });
       }
       bossSupp=Math.round(mySupp*100)/100;
-      if(bossSupp>0)bossSuppLabel='逐筆小費不足 '+(cfg.bonusThreshold||15)+'%（ClassPass固定15%）老闆補差額，跟那筆小費分給同一組人';
+      if(bossSupp>0)bossSuppLabel='逐筆小費不足 '+(cfg.bonusThreshold||15)+'%（有打折用原價算，ClassPass固定原價15%）老闆補差額，跟那筆小費分給同一組人';
     } else if(cfg.bonusType==='group'&&cfg.bonusGroup){
       var pairKey=[name,cfg.bonusGroup].sort().join('|');
       bossSupp=Math.round(((splitEven(groupBonusMap[pairKey]||0,pairKey.split('|'))[name]||0)+(groupSoloMap[name]||0))*100)/100; // 兩人都上班的日子平分＋夥伴請假日自己的補款
@@ -9408,7 +9412,7 @@ function renderReportPage(){
             if(mc.techName!==d.name)return;
             if(!mc.svc&&!mc.tip)return;
             // ClassPass客人：svc存的是打五折後的實收金額，門檻=svc×0.30（等於原價15%）
-            var minT4=hasMinTip&&!mc.cashTipOk?(mc.cp?Math.round(mc.svc*0.30*100)/100:Math.round(mc.svc*(d.cfg.bonusThreshold||15)/100*100)/100):0;
+            var minT4=hasMinTip&&!mc.cashTipOk?cpMinTip(mc,(d.cfg.bonusThreshold||15)/100):0;
             var supp4=hasMinTip&&!mc.cashTipOk&&mc.tip<minT4?Math.round((minT4-mc.tip)*100)/100:0;
             var mm4=String(mr2+1).padStart(2,'0'),dd4=String(dr2).padStart(2,'0');
             var cashBtn=hasMinTip?(
@@ -9598,7 +9602,7 @@ function renderReportPage(){
             if(cfgr.bonusType!=='minTip'&&cfgr.bonusType!=='minTipPooled')return;
             if(!mc.svc)return;
             if(mc.cashTipOk)return; // 已標記現金已收
-            var minTr=mc.cp?Math.round(mc.svc*0.30*100)/100:Math.round(mc.svc*(cfgr.bonusThreshold||15)/100*100)/100; // ClassPass客人固定用svc×0.30（等於原價15%）
+            var minTr=cpMinTip(mc,(cfgr.bonusThreshold||15)/100); // ClassPass客人固定用svc×0.30（等於原價15%）
             if(mc.tip>=minTr)return;
             var sr3=Math.round((minTr-mc.tip)*100)/100;
             grandSupp3+=sr3;
@@ -9733,7 +9737,7 @@ function buildStaffCardHTML(d,moLabel,isPreview,note){
         mergeClientTxns(sDay(store,dr3).clients).forEach(function(mc){
           if(mc.techName!==d.name)return;
           if(!mc.svc&&!mc.tip)return;
-          var minT5=hasMinTipPDF&&!mc.cashTipOk?(mc.cp?Math.round(mc.svc*0.30*100)/100:Math.round(mc.svc*(d.cfg.bonusThreshold||15)/100*100)/100):0;
+          var minT5=hasMinTipPDF&&!mc.cashTipOk?cpMinTip(mc,(d.cfg.bonusThreshold||15)/100):0;
           var supp5=hasMinTipPDF&&!mc.cashTipOk&&mc.tip<minT5?Math.round((minT5-mc.tip)*100)/100:0;
           txnTotalSuppPDF+=supp5;
           var mm5=String(mr3+1).padStart(2,'0'),dd5=String(dr3).padStart(2,'0');
@@ -9875,7 +9879,7 @@ function downloadAllPDFs(){
         mergeClientTxns(sDay(store,dr4).clients).forEach(function(mc){
           if(mc.techName!==d.name)return;
           if(!mc.svc&&!mc.tip)return;
-          var minT6=hasMinTipPDF2&&!mc.cashTipOk?(mc.cp?Math.round(mc.svc*0.30*100)/100:Math.round(mc.svc*(d.cfg.bonusThreshold||15)/100*100)/100):0;
+          var minT6=hasMinTipPDF2&&!mc.cashTipOk?cpMinTip(mc,(d.cfg.bonusThreshold||15)/100):0;
           var supp6=hasMinTipPDF2&&!mc.cashTipOk&&mc.tip<minT6?Math.round((minT6-mc.tip)*100)/100:0;
           txnTotalSupp2+=supp6;
           var mm6=String(mr4+1).padStart(2,'0'),dd6=String(dr4).padStart(2,'0');
@@ -10119,6 +10123,7 @@ function parseSqItemsCSV(text) {
       qty: iQty >= 0 ? (parseFloat(cols[iQty]) || 1) : 1,
       net: svc,
       gross: gross,
+      orig: gross > svc + 0.005 ? gross : 0, // 打折前的原價（Square Gross Sales），小費補款門檻用
       customer: iCust >= 0 ? (cols[iCust] || '').trim() : '',
       isGCSale: !!isGCSale
     });
@@ -10535,6 +10540,7 @@ function mergeSqFiles() {
         customer: txn.customer || item.customer,
         desc: item.desc,
         gross: item.net,       // net sales (after discount) = service amount
+        orig: item.orig || 0,  // 原價（有打折才有）
         tip: itemTip,
         tipTotal: tipTotal,    // total tip for this transaction
         pay: txn.pay,
@@ -10786,7 +10792,7 @@ function commitSqToSystem(rowsToCommit){
     var key=r.store+'_'+month+'_'+r.day;
     if(!changed[key])changed[key]={store:r.store,day:r.day,month:month,entries:[]};
     changed[key].entries.push({
-      tech:r.tech, gross:r.gross, tip:r.tip, pay:r.pay,
+      tech:r.tech, gross:r.gross, orig:r.orig||0, tip:r.tip, pay:r.pay,
       customer:r.customer, desc:r.desc, time:r.time, cp:r.cp||false
     });
   });
@@ -10803,7 +10809,7 @@ function commitSqToSystem(rowsToCommit){
     g.entries.forEach(function(t){
       dayData.clients.push({
         clientName:t.customer||'', // 之前這裡漏寫姓名，導致自動建立的客人紀錄全部是空白，這次補上
-        svc:t.gross,
+        svc:t.gross, orig:t.orig||'',
         pay:t.pay,cp:t.cp||false,gcAmt:'',topup:'',topupPay:'card',
         tip:t.tip>0?t.tip:'',tipPay:t.pay==='cash'?'cash':'card',
         tech:t.tech||'',
@@ -14471,7 +14477,7 @@ function impCommitDailySmart() {
     var key = r.store + '_' + month + '_' + r.day;
     if (!changed[key]) changed[key] = {store:r.store, day:r.day, month:month, entries:[]};
     changed[key].entries.push({
-      tech:r.tech, gross:r.gross, tip:r.tip, pay:r.pay,
+      tech:r.tech, gross:r.gross, orig:r.orig||0, tip:r.tip, pay:r.pay,
       customer:r.customer, desc:r.desc, time:r.time, cp:r.cp||false
     });
   });
@@ -14489,7 +14495,7 @@ function impCommitDailySmart() {
     if (!Array.isArray(dayData.clients)) dayData.clients = [];
     g.entries.forEach(function(t) {
       dayData.clients.push({
-        svc: t.gross, pay: t.pay, cp: t.cp||false, gcAmt:'', topup:'', topupPay:'card',
+        svc: t.gross, orig: t.orig||'', pay: t.pay, cp: t.cp||false, gcAmt:'', topup:'', topupPay:'card',
         tip: t.tip > 0 ? t.tip : '', tipPay: t.pay === 'cash' ? 'cash' : 'card',
         tech: t.tech || '', time: t.time || '', clientName: t.customer || ''
       });
@@ -14510,7 +14516,7 @@ function impCommitDailyForce(doReplace) {
     var key = r.store + '_' + month + '_' + r.day;
     if (!changed[key]) changed[key] = {store:r.store, day:r.day, month:month, entries:[]};
     changed[key].entries.push({
-      tech:r.tech, gross:r.gross, tip:r.tip, pay:r.pay,
+      tech:r.tech, gross:r.gross, orig:r.orig||0, tip:r.tip, pay:r.pay,
       customer:r.customer, desc:r.desc, time:r.time, cp:r.cp||false
     });
   });
@@ -14526,7 +14532,7 @@ function impCommitDailyForce(doReplace) {
     if (doReplace) dayData.clients = [];
     g.entries.forEach(function(t) {
       dayData.clients.push({
-        svc: t.gross, pay: t.pay, cp: t.cp||false, gcAmt:'', topup:'', topupPay:'card',
+        svc: t.gross, orig: t.orig||'', pay: t.pay, cp: t.cp||false, gcAmt:'', topup:'', topupPay:'card',
         tip: t.tip > 0 ? t.tip : '', tipPay: t.pay === 'cash' ? 'cash' : 'card',
         tech: t.tech || '', time: t.time || '', clientName: t.customer || ''
       });
@@ -14550,7 +14556,7 @@ function impCommitDaily(doReplace) {
     var key = r.store + '_' + month + '_' + r.day;
     if (!changed[key]) changed[key] = {store:r.store, day:r.day, month:month, entries:[]};
     changed[key].entries.push({
-      tech:r.tech, gross:r.gross, tip:r.tip, pay:r.pay,
+      tech:r.tech, gross:r.gross, orig:r.orig||0, tip:r.tip, pay:r.pay,
       customer:r.customer, desc:r.desc, time:r.time, cp:r.cp||false
     });
   });
@@ -14591,7 +14597,7 @@ function impCommitDaily(doReplace) {
     if (doReplace) dayData.clients = [];
     g.entries.forEach(function(t) {
       dayData.clients.push({
-        svc: t.gross,
+        svc: t.gross, orig: t.orig||'',
         pay: t.pay, cp: t.cp||false, gcAmt:'', topup:'', topupPay:'card',
         tip: t.tip > 0 ? t.tip : '',
         tipPay: t.pay === 'cash' ? 'cash' : 'card',
@@ -14695,13 +14701,14 @@ function impMergeDay(oldClients, entries, keepUnmatched){
   });
   var out=[], idxMap={}, kept=0, added=0;
   entries.forEach(function(e,k){
-    var fresh={svc:e.gross,pay:e.pay,cp:e.cp||false,gcAmt:'',topup:'',topupPay:'card',tip:e.tip>0?e.tip:'',tipPay:e.pay==='cash'?'cash':'card',tech:e.tech||'',time:e.time||'',clientName:e.customer||''};
+    var fresh={svc:e.gross,orig:e.orig||'',pay:e.pay,cp:e.cp||false,gcAmt:'',topup:'',topupPay:'card',tip:e.tip>0?e.tip:'',tipPay:e.pay==='cash'?'cash':'card',tech:e.tech||'',time:e.time||'',clientName:e.customer||''};
     var cand=assign[k];
     if(cand){
       kept++;
       var c=Object.assign({},cand.c);
       delete c.sqMissing;
       c.svc=e.gross; c.time=e.time||c.time||'';
+      if(e.orig)c.orig=e.orig; // Square 有打折就記原價；手動填過、Square 沒打折的保留
       if(!c.tech)c.tech=e.tech||''; if(!c.clientName)c.clientName=e.customer||'';
       if(e.cp)c.cp=true;
       var oldTp=c.tipPay||'card';
