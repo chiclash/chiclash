@@ -3772,7 +3772,7 @@ function renderClientTable(d){
       <td style="color:var(--faint);font-size:11px;text-align:center;width:24px">${i+1}</td>
       <td style="min-width:130px"><input type="text" class='ti' placeholder="客人名字" value="${(c.clientName||'').replace(/"/g,'&quot;')}" oninput="updC(${d},${i},'clientName',this.value)" style="width:100%;box-sizing:border-box;font-size:12px;color:var(--sub);${!c.clientName?'border-color:#F0A090;background:#FFF5F3;':''}">${c.sqMissing?`<div style="font-size:9.5px;color:#B45309;margin-top:2px;white-space:nowrap" title="同步時 Square 找不到這筆，所以保留沒刪。如果是重複的就按右邊 × 刪掉；確認是對的就按「沒問題」">⚠ Square 找不到 <span onclick="updC(${d},${i},'sqMissing',false)" style="cursor:pointer;text-decoration:underline">沒問題</span></div>`:''}</td>
       <td>${buildTechSel(d,i,c)}</td>
-      <td><input type="text" inputmode="decimal" class='ti' placeholder="服務費" min="0" step="0.01" value="${c.svc||''}" oninput="updC(${d},${i},'svc',this.value)" style="width:80px">gv(c.svc)?';border-color:#E8C77A;background:#FFFBEF':''}"></td>
+      <td><input type="text" inputmode="decimal" class='ti' placeholder="服務費" min="0" step="0.01" value="${c.svc||''}" oninput="updC(${d},${i},'svc',this.value)" style="width:80px"></td>
       <td>
         <div class='tgl-grp'>
           ${isGC?`<button class='tgl on-gc' onclick="setPay(${d},${i},'card',this)" title="點擊切換為刷卡">✓ GC</button>`:`
