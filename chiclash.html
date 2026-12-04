@@ -1702,13 +1702,16 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   </div>
 
   <!-- 資料備份與還原：任何一鍵寫入的動作都會自動備份，這裡可以隨時還原 -->
-  <div style="background:#FEF9EE;border:1.5px solid #F0D9A0;border-radius:10px;padding:14px 16px;margin-bottom:12px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-      <div style="font-size:12px;font-weight:700;color:#8A5F1A">🕐 資料備份 — 匯入前的自動備份紀錄（保留最近 10 份，存在這台裝置的瀏覽器），隨時可以還原</div>
-      <button onclick="renderBackupList()" style="padding:5px 12px;background:var(--white);border:1px solid #E8DFC0;border-radius:6px;font-size:11px;color:#8A5F1A;cursor:pointer;font-family:inherit">🔄 重新整理</button>
+  <details id="backup-box" style="background:#FEF9EE;border:1.5px solid #F0D9A0;border-radius:10px;padding:8px 14px;margin-bottom:12px">
+    <summary style="font-size:12.5px;font-weight:700;color:#8A5F1A;cursor:pointer;padding:2px 0">🕐 資料備份 <span id="backup-summary" style="font-weight:400;color:var(--sub);font-size:11px">　點開可以還原</span></summary>
+    <div style="padding-top:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+        <div style="font-size:11px;color:#8A5F1A">匯入前的自動備份紀錄（保留最近 10 份，存在這台裝置的瀏覽器），隨時可以還原</div>
+        <button onclick="renderBackupList()" style="padding:5px 12px;background:var(--white);border:1px solid #E8DFC0;border-radius:6px;font-size:11px;color:#8A5F1A;cursor:pointer;font-family:inherit">🔄 重新整理</button>
+      </div>
+      <div id="backup-list-wrap" style="font-size:12px;color:var(--sub)">尚無備份紀錄（第一次使用「一鍵全部寫入」或「覆蓋寫入」時會自動建立）</div>
     </div>
-    <div id="backup-list-wrap" style="font-size:12px;color:var(--sub)">尚無備份紀錄（第一次使用「一鍵全部寫入」或「覆蓋寫入」時會自動建立）</div>
-  </div>
+  </details>
 
   <!-- 🔄 一鍵同步整年 -->
   <details id="sync-box" style="background:var(--mv-bg);border:1px solid var(--mv-bd);border-radius:10px;padding:8px 14px;margin-bottom:12px">
@@ -4594,6 +4597,7 @@ function handleGDFile(file){
 }
 
 function parseGDCSV(text){
+  text=gdNormalizeCSV(text);
   // GoDaddy Payments CSV columns vary by export type.
   // We look for: Date, Amount / Net / Total / Payout columns.
   var nl=String.fromCharCode(10),cr=String.fromCharCode(13);
@@ -7632,7 +7636,7 @@ function handleGDCsvFile(file) {
   if (!file) return;
   var reader = new FileReader();
   reader.onload = function(e) {
-    var text = e.target.result;
+    var text = gdNormalizeCSV(e.target.result);
     var lines = text.split('\n').filter(function(l){ return l.trim(); });
     if (lines.length < 2) { alert('CSV 格式有誤'); return; }
 
@@ -10351,7 +10355,7 @@ function parseSqTxnCSV(text) {
       iCash=fi(['Cash']), iCard=fi(['Card']), iOther=fi(['Other Tender']),
       iStatus=fi(['Transaction Status']), iEvt=fi(['Event Type']),
       iCust=fi(['Customer Name']), iTotal=fi(['Total Collected']),
-      iDiscName=fi(['Discount Name']);
+      iDiscName=fi(['Discount Name']), iChan=headers.indexOf('Channel');
 
   var map = {};
   for (var i = 1; i < lines.length; i++) {
@@ -10387,7 +10391,8 @@ function parseSqTxnCSV(text) {
       cash: cashAmt,
       pay: pay,
       customer: iCust >= 0 ? (cols[iCust] || '').trim() : '',
-      isCP: discName === 'classpass'
+      // 折扣名稱現在是「Classpass 50%」，以前寫死 === 'classpass' 會漏掉；Channel「ClassPass - Appointments」也算
+      isCP: discName.indexOf('classpass') >= 0 || (iChan >= 0 && (cols[iChan] || '').toLowerCase().indexOf('classpass') >= 0)
     };
   }
   return map;
@@ -10587,6 +10592,52 @@ function parseCSVLine(line){
   }
   result.push(cur.trim());
   return result;
+}
+
+// ── GoDaddy Payout CSV 新舊格式轉換 ──
+// 2026/12 起 GoDaddy 的 Payout_Payments CSV 改了格式：
+//   舊：Date="07/08/2026 18:58"，欄位 Sale amount / Tip amount / Amount in Payout / Card last 4
+//   新：Date="Dec 3, 2026, 6:00 PM"，欄位 Tip / Total amount / Amount / Card last 4（Total amount 已含小費）
+// 這裡把新格式轉回舊格式，下面所有讀 GoDaddy CSV 的地方都不用改。舊格式原封不動回傳。
+function gdNormalizeCSV(text){
+  text=String(text||'').replace(/^﻿/,'').replace(/\r\n?/g,'\n');
+  var lines=text.split('\n').filter(function(l){return l.trim();});
+  if(lines.length<1)return text;
+  var h=parseCSVLine(lines[0]);
+  if(h.indexOf('Amount in Payout')>=0||h.indexOf('Sale amount')>=0)return text; // 舊格式
+  var iDate=h.indexOf('Date'), iTip=h.indexOf('Tip'), iTot=h.indexOf('Total amount'), iAmt=h.indexOf('Amount');
+  var iType=h.indexOf('Type'), iL4=h.indexOf('Card last 4');
+  if(iDate<0||(iTot<0&&iAmt<0))return text; // 認不出來，交給原本的程式處理
+  var MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  function num(s){return parseFloat(String(s||'').replace(/[$,\s]/g,''))||0;}
+  function q(s){s=String(s==null?'':s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+  function conv(d){ // "Dec 3, 2026, 6:00 PM" → "12/03/2026 18:00"
+    var m=String(d).match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4}),?\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
+    if(!m)return d;
+    var mo=MON[m[1].toLowerCase()]; if(!mo)return d;
+    var hr=parseInt(m[4],10), ap=(m[6]||'').toUpperCase();
+    if(ap==='PM'&&hr<12)hr+=12; if(ap==='AM'&&hr===12)hr=0;
+    return String(mo).padStart(2,'0')+'/'+String(m[2]).padStart(2,'0')+'/'+m[3]+' '+String(hr).padStart(2,'0')+':'+m[5];
+  }
+  var out=['Date,Type,Sale amount,Tip amount,Amount in Payout,Card last 4'];
+  for(var i=1;i<lines.length;i++){
+    var c=parseCSVLine(lines[i]); if(c.length<3)continue;
+    var tip=iTip>=0?num(c[iTip]):0;
+    var total=iTot>=0?num(c[iTot]):num(c[iAmt]);
+    var payout=iAmt>=0?num(c[iAmt]):total;
+    var sale=Math.round((total-tip)*100)/100;
+    out.push([q(conv(c[iDate])),q(iType>=0?c[iType]:'Sale'),sale.toFixed(2),tip.toFixed(2),payout.toFixed(2),q(iL4>=0?c[iL4]:'')].join(','));
+  }
+  return out.join('\n');
+}
+window.gdNormalizeCSV=gdNormalizeCSV;
+
+// "18:01:45"、"06:00 PM"、"6:00PM" → 一天裡的第幾分鐘；看不懂回傳 null
+function gdTimeToMin(t){
+  var m=String(t||'').match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?/); if(!m)return null;
+  var h=parseInt(m[1],10), ap=(m[3]||'').toUpperCase();
+  if(ap==='PM'&&h<12)h+=12; if(ap==='AM'&&h===12)h=0;
+  return h*60+parseInt(m[2],10);
 }
 
 function sqSplitCSV(text) {
@@ -13480,6 +13531,8 @@ function renderBackupList(){
   var wrap=document.getElementById('backup-list-wrap');
   if(!wrap)return;
   listBackups().then(function(backups){
+  var sm=document.getElementById('backup-summary');
+  if(sm)sm.textContent=backups.length?('　'+backups.length+' 份，最新 '+backups[0].time+'　點開可以還原'):'　尚無備份';
   if(!backups.length){
     wrap.innerHTML='尚無備份紀錄（第一次使用「一鍵同步」或「依上表寫入」時會自動建立）';
     return;
@@ -13545,7 +13598,7 @@ function impHandleGDCsvMulti(files, done) {
   Array.from(files).forEach(function(file) {
     var reader = new FileReader();
     reader.onload = function(e) {
-      var text = e.target.result;
+      var text = gdNormalizeCSV(e.target.result);
       var lines = text.split('\n').filter(function(l){ return l.trim(); });
       if (lines.length >= 2) {
         var headers = parseCSVLine(lines[0]);
@@ -13593,7 +13646,7 @@ function impHandleGDCsvMulti(files, done) {
           impGDTxnsFull[t.date].push({date:t.date, time:t.time, type:t.type, sale:t.sale, tip:t.tip, amt:r2(t.payout), last4:t.last4});
           if (t.type !== 'Sale') return;
           if (!byDate[t.date]) byDate[t.date] = [];
-          byDate[t.date].push({sale:t.sale, tip:t.tip, amt:t.sale+t.tip, payout:t.payout});
+          byDate[t.date].push({sale:t.sale, tip:t.tip, amt:t.sale+t.tip, payout:t.payout, time:t.time});
         });
         Object.keys(byDate).forEach(function(d) {
           if (!impGDTxns[d]) impGDTxns[d] = [];
@@ -14075,6 +14128,23 @@ function impRenderGDRecon() {
     var gdList = ((impGDTxns||{})[d]||[]).slice();
     var txns = (txnsByDate[d]||[]).slice().sort(function(a,b){return a.time<b.time?-1:1;});
 
+    // 合併刷卡：同一位客人有兩張 Square 單（例如兩位技師各開一張），在 GoDaddy 只刷一次卡。
+    // 兩張單各自都找不到 GoDaddy，但加起來剛好等於某一筆 → 配成同一筆
+    (function(){
+      var hasOwn=function(t){return gdList.some(function(x){return Math.abs(x.amt-t.total)<0.06;});};
+      var cand=txns.filter(function(t){return t.pay!=='cash'&&!t.isGCSale&&!t.cp&&t.customer&&!t._mergedGD;});
+      for(var a=0;a<cand.length;a++)for(var b=a+1;b<cand.length;b++){
+        var ta=cand[a], tb=cand[b];
+        if(ta._mergedGD||tb._mergedGD||ta.customer.trim().toLowerCase()!==tb.customer.trim().toLowerCase())continue;
+        if(hasOwn(ta)||hasOwn(tb))continue;
+        var sum=Math.round((ta.total+tb.total)*100)/100;
+        var k=-1; for(var i=0;i<gdList.length;i++){if(Math.abs(gdList[i].amt-sum)<0.06){k=i;break;}}
+        if(k<0)continue;
+        var label='合併刷卡 $'+gdList[k].amt.toFixed(2)+(gdList[k].time?'（'+gdList[k].time+'）':'');
+        ta._mergedGD=label; tb._mergedGD=label; gdList.splice(k,1);
+      }
+    })();
+
     var detailInner = '<tr style="background:#F0F4F8">'
       + '<th style="padding:3px 8px 3px 16px;font-size:9px;color:var(--sub);text-align:left">時間</th>'
       + '<th style="padding:3px 8px;font-size:9px;color:var(--sub);text-align:left">客人</th>'
@@ -14117,17 +14187,52 @@ function impRenderGDRecon() {
         return;
       }
 
+      // ClassPass：服務費 ClassPass 付，不會經過 GoDaddy；只有刷卡小費會
+      if (g.cp && g.tip < 0.01) {
+        detailInner += '<tr style="background:#F5F5FF">'
+          + '<td style="padding:3px 8px 3px 16px;font-size:11px;color:var(--sub)">'+(g.time||'—')+'</td>'
+          + '<td style="padding:3px 8px;font-size:11px">'+(g.customer||g.tech||'—')+'</td>'
+          + '<td style="padding:3px 8px;font-size:11px;font-family:monospace">$'+g.gross.toFixed(2)+'</td>'
+          + '<td style="padding:3px 8px"><span style="background:#EEF4FA;color:var(--mv);padding:1px 5px;border-radius:3px;font-size:10px;font-weight:600">🎽 ClassPass 不入GD</span></td>'
+          + '<td style="padding:3px 8px;text-align:center"><span style="color:var(--sub)">—</span></td>'
+          + '</tr>';
+        return;
+      }
+
       // Match to GD entry — GoDaddy sometimes rounds tip differently from Square
+      // 同一個金額可能有好幾筆（例如三個 $222），以前是挑清單裡第一筆，會配錯人；
+      // 現在同樣符合條件時，挑「服務費＋小費都對」的，再挑刷卡時間最接近的那筆。
+      var sqMin = gdTimeToMin(g.time);
+      function gdPick(test){
+        var best=-1, bestScore=1e9;
+        for(var i=0;i<gdList.length;i++){
+          if(!test(gdList[i]))continue;
+          var exact=(Math.abs(gdList[i].sale-g.gross)<0.06&&Math.abs(gdList[i].tip-g.tip)<0.06)?0:100000;
+          var gm=gdTimeToMin(gdList[i].time);
+          var dt=(sqMin!==null&&gm!==null)?Math.abs(gm-sqMin):5000;
+          if(exact+dt<bestScore){bestScore=exact+dt;best=i;}
+        }
+        return best;
+      }
       var gdMatch=null, gdIdx=-1;
-      // Pass 1: exact total match (sale+tip) within $0.05
-      for(var i=0;i<gdList.length;i++){if(Math.abs(gdList[i].amt-g.total)<0.06){gdMatch=gdList[i];gdIdx=i;break;}}
-      // Pass 2: same sale amount, tip may differ (GD tip rounding)
-      if(!gdMatch) for(var i=0;i<gdList.length;i++){if(Math.abs(gdList[i].sale-g.gross)<0.06 && Math.abs(gdList[i].tip-g.tip)<1.01){gdMatch=gdList[i];gdIdx=i;break;}}
-      // Pass 3: cash tip (SQ tip=0, GD has tip recorded against service fee match)
-      if(!gdMatch) for(var i=0;i<gdList.length;i++){if(Math.abs(gdList[i].sale-g.gross)<0.06&&g.tip<0.01&&gdList[i].tip>0.01){gdMatch=gdList[i];gdIdx=i;break;}}
-      // Pass 4: free touch up (SQ gross=0, tip>0, GD records tip as sale)
-      if(!gdMatch&&g.gross<0.01&&g.tip>0.01) for(var i=0;i<gdList.length;i++){if(Math.abs(gdList[i].sale-g.tip)<0.06&&gdList[i].tip<0.01){gdMatch=gdList[i];gdIdx=i;break;}}
-      if(gdMatch&&gdIdx>=0) gdList.splice(gdIdx,1);
+      if (g._mergedGD) {
+        // 同一位客人兩張單合在一起刷一次卡（例如兩位技師各一張單）
+        gdMatch = {sale:g.gross, tip:g.tip, amt:g.total, merged:g._mergedGD};
+      } else {
+        // Pass 1: exact total match (sale+tip) within $0.05
+        gdIdx=gdPick(function(x){return Math.abs(x.amt-g.total)<0.06;});
+        // Pass 2: same sale amount, tip may differ (GD tip rounding)
+        if(gdIdx<0) gdIdx=gdPick(function(x){return Math.abs(x.sale-g.gross)<0.06 && Math.abs(x.tip-g.tip)<1.01;});
+        // Pass 3: cash tip (SQ tip=0, GD has tip recorded against service fee match)
+        if(gdIdx<0) gdIdx=gdPick(function(x){return Math.abs(x.sale-g.gross)<0.06&&g.tip<0.01&&x.tip>0.01;});
+        // Pass 4: free touch up (SQ gross=0, tip>0, GD records tip as sale)
+        if(gdIdx<0&&g.gross<0.01&&g.tip>0.01) gdIdx=gdPick(function(x){return Math.abs(x.sale-g.tip)<0.06&&x.tip<0.01;});
+        // Pass 5: 服務費一樣，但 Square 有記小費、GoDaddy 卡上沒有（小費可能給現金或記錯）→ 配成同一筆，顯示小費不一致
+        if(gdIdx<0&&g.tip>0.01) gdIdx=gdPick(function(x){
+          var gm=gdTimeToMin(x.time); var near=(sqMin===null||gm===null)||Math.abs(gm-sqMin)<=90;
+          return near&&Math.abs(x.sale-g.gross)<0.06&&x.tip<0.01;});
+        if(gdIdx>=0){ gdMatch=gdList[gdIdx]; gdList.splice(gdIdx,1); }
+      }
 
       var saleDiff = gdMatch ? Math.round((g.gross-gdMatch.sale)*100)/100 : null;
       var tipDiff  = gdMatch ? Math.round((g.tip-gdMatch.tip)*100)/100 : null;
@@ -14152,6 +14257,7 @@ function impRenderGDRecon() {
       var gdCell = gdMatch
         ? '<span style="font-family:monospace;font-weight:600">$'+gdMatch.sale.toFixed(2)+'</span>'
           + (gdMatch.tip>0?' <span style="font-family:monospace;color:var(--tip)">+$'+gdMatch.tip.toFixed(2)+'小費</span>':'')
+          + (gdMatch.merged?'<div style="font-size:9.5px;color:var(--mv)">'+gdMatch.merged+'</div>':'')
         : '<span style="color:var(--sub);font-size:10px">—</span>';
 
       // Inline diff explanation block (shown for any non-ok row)
@@ -14742,7 +14848,7 @@ function impAutoSync(fileList){
     var items=null, txn=null, pay=[], unknown=[];
     list.forEach(function(x){
       var head=String(x.text).split('\n')[0];
-      if(head.indexOf('Amount in Payout')>=0) pay.push(x.f);
+      if(head.indexOf('Amount in Payout')>=0||(head.indexOf('Total amount')>=0&&head.indexOf('Tender type')>=0)) pay.push(x.f);
       else if(head.indexOf('Itemization Type')>=0||head.indexOf('Price Point Name')>=0) items=x;
       else if(head.indexOf('Total Collected')>=0) txn=x;
       else unknown.push(x.f.name);
