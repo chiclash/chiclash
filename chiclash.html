@@ -739,7 +739,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <div class="rev-card">
     <div class="rev-lbl">兩店合計月營業額</div>
     <div class="rev-val" id="ov-total">—</div>
-    <div class="rev-desc">刷卡收入 + 現金收入 + Venmo收入 + 禮品卡銷售 + ClassPass + 產品銷售（不含小費，小費另計入小費分配）</div>
+    <div class="rev-desc">刷卡收入 + 現金收入 + Venmo收入 + 禮品卡銷售 + ClassPass + 產品銷售 + No-show 費（不含小費，小費另計入小費分配）</div>
     <div class="rev-bks">
       <div class="rev-bk"><div class="rev-bk-l">刷卡收入</div><div class="rev-bk-v" style="color:var(--ok)" id="ov-card">—</div></div>
       <div class="rev-bk"><div class="rev-bk-l">現金收入</div><div class="rev-bk-v" style="color:var(--cash)" id="ov-cash">—</div></div>
@@ -747,6 +747,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       <div class="rev-bk"><div class="rev-bk-l">禮品卡銷售</div><div class="rev-bk-v" style="color:var(--gc)" id="ov-gc">—</div></div>
       <div class="rev-bk"><div class="rev-bk-l">ClassPass</div><div class="rev-bk-v" style="color:#8E5FD9" id="ov-cp">—</div></div>
       <div class="rev-bk"><div class="rev-bk-l">產品銷售</div><div class="rev-bk-v" style="color:#C77D2E" id="ov-prod">—</div></div>
+      <div class="rev-bk"><div class="rev-bk-l">No-show 費</div><div class="rev-bk-v" style="color:#A0522D" id="ov-ns">—</div></div>
     </div>
     <div style="font-size:10px;color:var(--faint);margin-top:8px;text-align:right" id="ov-checksum"></div>
     <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border)">
@@ -775,6 +776,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         <div class="sc-st"><div class="sc-st-l">禮品卡銷售</div><div class="sc-st-v" style="color:var(--gc)" id="sc-mv-gc">—</div></div>
         <div class="sc-st"><div class="sc-st-l">ClassPass</div><div class="sc-st-v" style="color:#8E5FD9" id="sc-mv-cp">—</div></div>
         <div class="sc-st"><div class="sc-st-l">產品銷售</div><div class="sc-st-v" style="color:#C77D2E" id="sc-mv-prod">—</div></div>
+        <div class="sc-st"><div class="sc-st-l">No-show 費</div><div class="sc-st-v" style="color:#A0522D" id="sc-mv-ns">—</div></div>
       </div>
       <div style="font-size:9.5px;color:var(--faint);margin-top:6px;text-align:right" id="sc-mv-checksum"></div>
       <div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,0.1)">
@@ -813,6 +815,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         <div class="sc-st"><div class="sc-st-l">禮品卡銷售</div><div class="sc-st-v" style="color:var(--gc)" id="sc-sr-gc">—</div></div>
         <div class="sc-st"><div class="sc-st-l">ClassPass</div><div class="sc-st-v" style="color:#8E5FD9" id="sc-sr-cp">—</div></div>
         <div class="sc-st"><div class="sc-st-l">產品銷售</div><div class="sc-st-v" style="color:#C77D2E" id="sc-sr-prod">—</div></div>
+        <div class="sc-st"><div class="sc-st-l">No-show 費</div><div class="sc-st-v" style="color:#A0522D" id="sc-sr-ns">—</div></div>
       </div>
       <div style="font-size:9.5px;color:var(--faint);margin-top:6px;text-align:right" id="sc-sr-checksum"></div>
       <div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,0.1)">
@@ -2134,7 +2137,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   function dayHasContent(rec, key){
     if(!rec) return false;
     if(key==='gd') return rec.act!==undefined && rec.act!=='';
-    return (rec.clients||[]).length>0; // mv/sr：有客人紀錄才算「本機已經填過」
+    return (rec.clients||[]).length>0||(rec.noShows||[]).length>0; // mv/sr：有客人紀錄才算「本機已經填過」
   }
   function mergeDailyStore(localStore, cloudStore, key){
     const result = {};
@@ -2350,6 +2353,7 @@ const saveOnly=()=>{
     alert('⚠️ 本機儲存失敗（'+(e&&e.name==='QuotaExceededError'?'裝置儲存空間已滿':(e&&e.message)||'未知錯誤')+'）\n\n剛剛的操作可能沒有真的存起來，畫面重新整理後可能會消失。\n建議先截圖記錄，並跟開發者反應這個訊息。');
   }
   if(window._db&&typeof window._cloudSave==='function') window._cloudSave();
+  scheduleLiveTick();
 };
 // ── 安全備份：任何可能會「整包蓋掉」既有資料的動作（例如匯入中心強制覆蓋），
 // 動手之前一定先把目前的完整資料存一份快照，最多留5份，輪替覆蓋最舊的。
@@ -2454,6 +2458,21 @@ function splitEven(total,names){
   return res;
 }
 function r2(n){return Math.round((n||0)*100)/100;}
+// ── 一部分現金、一部分刷卡 ── c.pay 維持 'card'，另外標 c.mix=true；c.cashPart＝服務費裡付現金的金額（空白＝一半），其餘是刷卡
+function isMixPay(c){return !!c.mix&&c.pay==='card'&&!c.cp;}
+function svcCashOf(c){
+  if(c.pay==='cash')return gv(c.svc);
+  if(!isMixPay(c))return 0;
+  var svc=gv(c.svc), blank=c.cashPart===''||c.cashPart===undefined||c.cashPart===null;
+  return blank?r2(svc/2):Math.min(Math.max(gv(c.cashPart),0),svc);
+}
+// ── No-show 費 ── 客人沒來，Square 直接扣客人留的卡。存在當天的 noShows，不混進客人列（沒有服務，不算技師業績／小費）
+//   錢由 Square 撥款，不經過 GoDaddy。col：這筆在 Square 報表的哪一欄，'card'（預設）或 'other'
+function nsTotals(rec){
+  var o={nsFee:0,nsOther:0};
+  ((rec&&rec.noShows)||[]).forEach(function(n){var a=gv(n.amt);o.nsFee+=a;if(n.col==='other')o.nsOther+=a;});
+  o.nsFee=r2(o.nsFee);o.nsOther=r2(o.nsOther);return o;
+}
 // 分小費：刷卡小費分到「分」；現金小費分到「整數元」（現金沒辦法給幾毛錢），
 // 除不盡的 1 元先給做這位客人的技師，再照名字順序；小數的零頭（如 $20.50 的 50 分）也給技師。
 function splitTip(tip,names,isCash,tech){
@@ -2685,41 +2704,133 @@ var _gdMatchOpen={};
 var _gdRowOpen={}; // GoDaddy 對帳：已對好的日子預設縮起來，這裡記哪幾天被點開
 function toggleGdRow(d){ _gdRowOpen[d]=!_gdRowOpen[d]; buildGDTable(); }
 window.toggleGdRow=toggleGdRow;
-function parseGdTxnPaste(text){
-  var t=String(text||'').replace(/\u00a0/g,' ');
-  var re=/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}:\d{2}\s*[AP]M)\s+(Sale|Void|Refund|Return)\b([\s\S]*?)(?=\d{2}\/\d{2}\/\d{4}\s+\d{1,2}:\d{2}\s*[AP]M|$)/gi;
-  var out=[],m;
-  while((m=re.exec(t))!==null){
-    var chunk=m[6];
-    var amts=(chunk.match(/-?\$-?[\d,]+\.\d{2}/g)||[]).map(function(a){var neg=a.indexOf('-')>=0;return (neg?-1:1)*parseFloat(a.replace(/[^\d.]/g,''));});
-    if(!amts.length)continue;
-    var type=m[5].charAt(0).toUpperCase()+m[5].slice(1).toLowerCase();
-    var payout=amts[amts.length-1];
-    var isSale=type==='Sale';
-    var lastAmt=chunk.lastIndexOf('$');
-    var after=lastAmt>=0?chunk.slice(lastAmt):chunk;
-    var l4=(after.match(/\b(\d{4})\b/)||[])[1]||'';
-    out.push({date:m[3]+'-'+m[1]+'-'+m[2],time:m[4].replace(/\s+/,' ').toUpperCase(),type:type,
-      sale:isSale&&amts.length>=5?amts[0]:(isSale?amts[0]:0),tip:isSale&&amts.length>=5?amts[1]:0,
-      amt:r2(payout),last4:l4});
+// GoDaddy 2026/12 換了版面：日期寫法、欄位數都不一樣。這裡不再死認一種排法，新舊格式、中英文介面、直接貼 CSV 內容都讀得懂。
+// 每一筆取「客人刷卡總額」（未扣手續費）＝那一列最大的金額，手續費／實收淨額欄位不會被誤拿來用。
+function gdParseCsvTxns(text){
+  var lines=gdNormalizeCSV(text).split(/\r?\n/).filter(function(l){return l.trim();});
+  if(lines.length<2)return [];
+  var h=parseCSVLine(lines[0]), iD=h.indexOf('Date'),iS=h.indexOf('Sale amount'),iT=h.indexOf('Tip amount'),iP=h.indexOf('Amount in Payout'),iY=h.indexOf('Type'),iL=h.indexOf('Card last 4');
+  if(iD<0||iS<0)return [];
+  var n=function(s){return parseFloat(String(s||'').replace(/[$,\s]/g,''))||0;}, out=[];
+  for(var i=1;i<lines.length;i++){
+    var c=parseCSVLine(lines[i]), m=String(c[iD]||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(.*)/); if(!m)continue;
+    var type=(iY>=0&&c[iY])||'Sale', isSale=/^sale$/i.test(type), sale=n(c[iS]), tip=iT>=0?n(c[iT]):0, pay=iP>=0?n(c[iP]):sale+tip;
+    var amt=isSale?Math.max(pay,r2(sale+tip)):pay; if(!amt)continue;
+    var mins=gdTimeToMin(m[4]);
+    out.push({date:m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'),time:mins===null?'':gdMinTo12h(mins),type:type,sale:isSale?sale:0,tip:isSale?tip:0,amt:r2(amt),last4:iL>=0?(c[iL]||'').trim():''});
   }
   return out;
 }
+function gdMinTo12h(n){var h=Math.floor(n/60),p=h>=12?'PM':'AM';h=h%12||12;return String(h).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+' '+p;}
+function parseGdTxnPaste(text,defDate){
+  var t=String(text||'').replace(/^\ufeff/,'').replace(/[\u00a0\u202f\u2009]/g,' ').replace(/[\u2212\u2013]/g,'-').replace(/\r\n?/g,'\n');
+  if(/^[^\n]*\bDate\b[^\n]*,[^\n]*(amount|tip)/i.test(t.trim())){ var cs=gdParseCsvTxns(t.trim()); if(cs.length)return cs; }
+  var MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12}, defY=(defDate||mk()).slice(0,4), m;
+  var iso=function(y,a,b){y=String(y||defY);if(y.length===2)y='20'+y;return y+'-'+String(a).padStart(2,'0')+'-'+String(b).padStart(2,'0');};
+  // ① 找出所有日期、時間
+  var dates=[],times=[];
+  var dre=/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})\b(?!:)(?:,?\s+(\d{4})\b)?|\b(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?!\d)|\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/gi;
+  while((m=dre.exec(t))!==null){
+    var ds=m[2]?iso(m[1],m[2],m[3]):m[4]?iso(m[6],MON[m[4].toLowerCase()],m[5]):m[7]?iso(m[7],m[8],m[9]):iso(m[12],m[10],m[11]);
+    dates.push({s:m.index,e:m.index+m[0].length,date:ds});
+  }
+  var tre=/(上午|下午|凌晨|早上|中午|晚上)?\s*\b(\d{1,2}):(\d{2})(?::\d{2})?(?!\d)\s*([ap]\.?\s?m\b\.?|上午|下午)?/gi;
+  while((m=tre.exec(t))!==null){
+    var hh=+m[2], ap=(m[1]||m[4]||''); if(hh>23||+m[3]>59)continue;
+    if(/^p|下午|晚上|中午/i.test(ap)&&hh<12&&!(/中午/.test(ap)&&hh===11))hh+=12; else if(/^a|上午|凌晨|早上/i.test(ap)&&hh===12)hh=0;
+    times.push({s:m.index+m[0].search(/\S/),e:m.index+m[0].replace(/\s+$/,'').length,time:gdMinTo12h(hh*60+(+m[3]))});
+  }
+  // ② 每一筆交易的起點：有時間就以時間為準（同一列可能還有「撥款日期」，不能拿來當交易日）
+  var anchors=[];
+  if(times.length) times.forEach(function(x){
+    var before=null,after=null;
+    dates.forEach(function(q){ if(q.e<=x.s+1)before=q; else if(!after&&q.s>=x.e-1)after=q; });
+    // 日期和時間要「緊鄰」（中間只有空白、逗號、at、星期）才算同一組；中間夾著金額的是上一筆的日期
+    var glue=function(a,b){return b-a<=16&&/^(?:[\s,，·|@T\-()（）]|at|週.|星期.|[A-Z]{3}(?![a-z]))*$/.test(t.slice(a,b));};
+    var nb=before&&glue(before.e,x.s), na=after&&glue(x.e,after.s)&&t.slice(x.e,after.s).indexOf('\n')<0;
+    var pick=nb?before:na?after:before, near=nb||na;
+    anchors.push({s:near?Math.min(x.s,pick.s):x.s,date:pick?pick.date:'',time:x.time});
+  });
+  else dates.forEach(function(q){anchors.push({s:q.s,date:q.date,time:''});});
+  if(!anchors.length)return [];
+  // ③ 金額：要有 $ 或兩位小數；百分比不算
+  var blank=t.split(''); dates.concat(times).forEach(function(x){for(var i=x.s;i<x.e;i++)if(blank[i]!=='\n')blank[i]=' ';}); var tb=blank.join('');
+  var amtsOf=function(s){ var a=[],k,re=/(\(|-)?(?:US)?(\$)?(-)?(\d[\d,]*)(\.\d{2})?(?![\d.%])/g;
+    while((k=re.exec(s))!==null){ if(!k[2]&&!k[5])continue; if(!k[2]&&/[A-Za-z0-9.]/.test(s.charAt(k.index-1)))continue;
+      a.push({v:((k[1]||k[3])?-1:1)*parseFloat(k[4].replace(/,/g,'')+(k[5]||'')),s:k.index,e:k.index+k[0].length}); } return a; };
+  // ④ 切成一筆一筆：一列一筆；如果複製出來每格各佔一行，就用「起點到下一個起點」
+  var lineOf=function(i){var a=t.lastIndexOf('\n',i-1)+1,b=t.indexOf('\n',i);return [a,b<0?t.length:b];};
+  var withAmt=anchors.filter(function(x){var l=lineOf(x.s);return amtsOf(tb.slice(l[0],l[1])).length;}).length;
+  var segs=[];
+  if(withAmt>=anchors.length*0.8){
+    var seen={}; anchors.forEach(function(x){var l=lineOf(x.s);if(seen[l[0]])return;seen[l[0]]=1;segs.push({x:x,a:l[0],b:l[1]});});
+  } else {
+    var tail=amtsOf(tb.slice(0,anchors[0].s)).length&&!amtsOf(tb.slice(anchors[anchors.length-1].s)).length; // 日期在每筆最後
+    anchors.forEach(function(x,i){
+      var a=tail?(i?anchors[i-1].s:0):x.s, b=tail?x.s:(i+1<anchors.length?anchors[i+1].s:t.length);
+      if(!tail&&i===anchors.length-1){var f=tb.slice(a,b).search(/\n\s*(sub)?(total|合計|總計|總額|showing|rows per page)/i);if(f>0)b=a+f;}
+      segs.push({x:x,a:a,b:b});
+    });
+  }
+  var out=[], same=function(p,q){return Math.abs(p-q)<0.005;};
+  segs.forEach(function(g){
+    var c=tb.slice(g.a,g.b), A=amtsOf(c); if(!A.length)return;
+    if(/declin|\bfail|被拒|拒絕|失敗/i.test(c))return;
+    var v=A.map(function(o){return o.v;}), top=v.reduce(function(p,q){return Math.abs(q)>Math.abs(p)?q:p;},0), last=v[v.length-1], amt=top;
+    if(v.length>=5&&last===0)amt=0; // 舊格式的 Payout 欄是 0（當場作廢）
+    if(!amt)return;
+    var partial=/partial|部分退/i.test(c), status=!partial&&/\b(refunded|voided|cancell?ed)\b|已退款|已作廢|已取消/i.test(c);
+    var type=partial?'Sale':/\bvoid/i.test(c)||/作廢|取消/.test(c)?'Void':/\b(refund|return)/i.test(c)||/退款|退貨/.test(c)?'Refund':'Sale';
+    if(type==='Refund'&&!status&&amt>0&&(/\bsale\b/i.test(c)||/銷售/.test(c)))type='Sale'; // 列上只是有「Refund」按鈕，不是退款
+    if(type==='Sale'&&amt<0)type='Refund';
+    var sale=0,tip=0;
+    if(type==='Sale'){
+      if(v.length>=5&&same(v[0]+v[1],top)){sale=v[0];tip=v[1];}
+      else { // 找兩個加起來＝總額的金額當「服務＋小費」；像 2～4% 的是手續費，不是小費
+        for(var i=0;i<v.length&&!sale;i++)for(var j=0;j<v.length;j++){ if(i===j||v[i]<=0||v[j]<=0||v[j]>v[i]||!same(v[i]+v[j],top))continue;
+          var pc=v[j]/top; if(pc>0.02&&pc<0.04)continue; sale=v[i];tip=v[j];break; }
+      }
+    }
+    var rest=c.split(''); A.forEach(function(o){for(var i=o.s;i<o.e;i++)rest[i]=' ';}); rest=rest.join('');
+    var l4=(rest.match(/(?:[•●·*.…]|\bending in|末四碼|x{2,})\s*(\d{4})(?!\d)/i)||rest.match(/(?:^|\s)(\d{4})(?=\s|$)/)||[])[1]||'';
+    out.push({date:g.x.date||defDate||'',time:g.x.time,type:type,sale:sale,tip:tip,amt:r2(amt),last4:l4,_st:status,_nd:!g.x.date});
+  });
+  // ⑤ 取消／退款寫成正數時轉成負數；「已退款」「已作廢」只是狀態、沒有另一筆原始刷卡的，等於沒收到錢，不列入
+  out=out.filter(function(x){
+    if(x.type==='Sale'||x.amt<0)return true;
+    var s=out.some(function(y){return y.type==='Sale'&&same(y.amt,x.amt)&&(!x.last4||!y.last4||x.last4===y.last4);});
+    if(!s&&(x._st||x.type==='Void'))return false;
+    x.amt=-x.amt; return true;
+  });
+  out.noDate=out.some(function(x){return x._nd;});
+  out.forEach(function(x){delete x._st;delete x._nd;});
+  return out;
+}
 function gdTxnsForDay(d){return (_D.gdTxns&&_D.gdTxns[mk()]&&_D.gdTxns[mk()][d])||null;}
-function saveGdTxnPaste(d){_gdRowOpen[d]=true;
+function saveGdTxnPaste(d){
   var ta=document.getElementById('gdpaste-'+d);if(!ta)return;
-  var list=parseGdTxnPaste(ta.value);
-  if(!list.length){alert('看不到 GoDaddy 交易。請在 GoDaddy「Transactions」頁，從第一筆的日期拖曳選到最後一筆，複製後貼上。');return;}
+  gdApplyTxnText(d,ta.value);
+}
+function gdUploadTxnCsv(d,input){
+  var f=input.files&&input.files[0]; if(!f)return;
+  var rd=new FileReader(); rd.onload=function(e){gdApplyTxnText(d,e.target.result);}; rd.readAsText(f); input.value='';
+}
+window.gdUploadTxnCsv=gdUploadTxnCsv;
+function gdApplyTxnText(d,text){_gdRowOpen[d]=true;
   var dateStr=mk()+'-'+String(d).padStart(2,'0');
+  var list=parseGdTxnPaste(text,dateStr), noDate=list.noDate;
+  if(!list.length){alert('看不懂這份 GoDaddy 明細，沒有存任何東西。\n\n可以改用「上傳 CSV」。如果還是不行，把貼上的內容截圖給 Claude 看。\n\n讀到的開頭是：\n'+String(text||'').trim().slice(0,200));return;}
+  if(noDate&&!confirm('貼上的內容裡有些交易沒有日期。確定是 '+dateStr+' 這一天的嗎？'))return;
   var other=list.filter(function(x){return x.date!==dateStr;});
   list=list.filter(function(x){return x.date===dateStr;});
-  if(!list.length){alert('貼上的交易日期是 '+other[0].date+'，不是這一天（'+dateStr+'）。');return;}
+  if(!list.length){alert('貼上的交易日期是 '+other[0].date+'，不是這一天（'+dateStr+'）。\n\n這裡要選的是「客人刷卡那天」＝'+dateStr+'，不是隔天入帳的日期。');return;}
+  var sum=r2(list.reduce(function(s,x){return s+x.amt;},0));
+  var r=gdDay(d), had=!!gdTxnsForDay(d), old=(r.act===''||r.act===undefined||r.act===null)?null:parseFloat(r.act);
   if(!_D.gdTxns)_D.gdTxns={};
   if(!_D.gdTxns[mk()])_D.gdTxns[mk()]={};
   _D.gdTxns[mk()][d]=list;
-  var sum=r2(list.reduce(function(s,x){return s+x.amt;},0));
-  var r=gdDay(d);
-  r.act=sum; // 貼上明細＝GoDaddy 實收自動填好（不用再手動打）；手續費 GoDaddy 明細裡沒有，還是要手動填
+  // 貼上明細＝GoDaddy 實收自動填好；但如果已經手動填過、數字又不一樣，先問，不要直接蓋掉
+  if(had||old===null||Math.abs(old-sum)<0.005||confirm('你原本填的 GoDaddy 實收是 $'+old.toFixed(2)+'，明細 '+list.length+' 筆加總是 $'+sum.toFixed(2)+'。\n\n要改成明細加總嗎？\n按「取消」會保留原本的數字，明細一樣會存起來比對。')) r.act=sum;
   _gdMatchOpen[d]=true;
   saveOnly();buildGDTable();updateAll();
 }
@@ -2748,7 +2859,7 @@ function ledgerCardItems(d){
         if(gv(c.cpTopup)>0){ if(c.cpTopupPay==='cash'){noGD.cash+=gv(c.cpTopup);parts.push('加購 $'+gv(c.cpTopup).toFixed(2)+' 現金');} else if(c.cpTopupPay==='venmo'){noGD.venmo+=gv(c.cpTopup);parts.push('加購 $'+gv(c.cpTopup).toFixed(2)+' Venmo');} else {card+=gv(c.cpTopup);parts.push('加購刷卡 $'+gv(c.cpTopup).toFixed(2));} }
       } else if(c.pay==='cash'){ noGD.cash+=svc; if(svc>0)noGD.cashN++; if(svc>0){parts.push('服務 $'+svc.toFixed(2)+' 現金'); var nk=(c.clientName||'（沒填名字）')+'（'+sName+'）'; cashSvc[nk]=r2((cashSvc[nk]||0)+svc); cashSvc[nk+'#'+items.length+'_'+svc]=svc;}}
       else if(c.pay==='venmo'){ noGD.venmo+=svc; if(svc>0)noGD.venmoN++; if(svc>0)parts.push('服務 $'+svc.toFixed(2)+' Venmo');}
-      else { card+=svc; svcPart=svc; if(svc>0)parts.push('服務刷卡 $'+svc.toFixed(2)); }
+      else { var cashP=svcCashOf(c), cardP=r2(svc-cashP); card+=cardP; svcPart=cardP; if(cardP>0)parts.push('服務刷卡 $'+cardP.toFixed(2)); if(cashP>0){noGD.cash+=cashP;noGD.cashN++;parts.push('服務 $'+cashP.toFixed(2)+' 現金（不經過 GoDaddy）');} }
       if(tip>0){
         if(tp==='cash'){noGD.cash+=tip;parts.push('小費 $'+tip.toFixed(2)+' 現金');}
         else if(tp==='venmo'){noGD.venmo+=tip;parts.push('小費 $'+tip.toFixed(2)+' Venmo');}
@@ -2889,9 +3000,10 @@ function renderGdMatchHtml(d,dGD){
   if(!open)return html+'</div>';
   html+='<div style="background:var(--white);border:1px solid #C9DAF0;border-radius:8px;padding:10px 12px;margin-top:4px">';
   if(!txns){
-    return html+'<div style="font-size:11.5px;color:var(--sub);line-height:1.7;margin-bottom:6px">到 GoDaddy →「Transactions」，選這一天，<b>從第一筆的日期拖曳選到最後一筆</b>，複製（⌘C）後貼在下面，按「開始比對」。</div>'
-      +'<textarea id="gdpaste-'+d+'" placeholder="09/05/2026 07:15 PM  Sale  747f8bfc  $95.00  $19.00  $0.00  $114.00  $114.00  Payment card ..." style="width:100%;min-height:90px;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:11px;font-family:monospace"></textarea>'
-      +'<button onclick="saveGdTxnPaste('+d+')" style="margin-top:6px;padding:5px 14px;border-radius:6px;border:none;background:#1656A0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">開始比對</button></div></div>';
+    return html+'<div style="font-size:11.5px;color:var(--sub);line-height:1.7;margin-bottom:6px">到 GoDaddy →「Transactions」，選<b>這一天（客人刷卡的日期，不是隔天入帳的日期）</b>，從第一筆的日期拖曳選到最後一筆，複製（⌘C）後貼在下面，按「開始比對」。新舊版面都可以貼；也可以直接上傳 GoDaddy 下載的 CSV，只會取這一天的交易。</div>'
+      +'<textarea id="gdpaste-'+d+'" placeholder="把 GoDaddy 交易貼在這裡" style="width:100%;min-height:90px;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:11px;font-family:monospace"></textarea>'
+      +'<button onclick="saveGdTxnPaste('+d+')" style="margin-top:6px;padding:5px 14px;border-radius:6px;border:none;background:#1656A0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">開始比對</button>'
+      +'<label style="display:inline-block;margin:6px 0 0 8px;padding:4px 14px;border-radius:6px;border:1px solid #1656A0;color:#1656A0;background:var(--white);font-size:12px;font-weight:700;cursor:pointer">上傳 CSV<input type="file" accept=".csv,text/csv" style="display:none" onchange="gdUploadTxnCsv('+d+',this)"></label></div></div>';
   }
   var led=ledgerCardItems(d), res=matchGdTxns(led.items,txns);
   var sumL=r2(led.items.reduce(function(s,x){return s+x.amt;},0)), sumG=r2(txns.reduce(function(s,x){return s+x.amt;},0));
@@ -2910,7 +3022,7 @@ function renderGdMatchHtml(d,dGD){
         var sv=r.g[1], l1=r.l[0];
         tip='這位客人產品一筆（$'+r.g[0].amt.toFixed(2)+'）、服務一筆（$'+sv.amt.toFixed(2)+'），合計 GoDaddy '+(r.delta>0?'多':'少')+' $'+Math.abs(r.delta).toFixed(2);
         if(sv.sale>0&&l1.svcPart>0&&!eq2(sv.sale,l1.svcPart))tip+='：GoDaddy 服務費刷 $'+sv.sale.toFixed(2)+'，記帳寫 $'+l1.svcPart.toFixed(2)+' → 請確認服務金額';
-        if(sv.tip>=0&&l1.tipPart>=0&&!eq2(sv.tip,l1.tipPart))tip+='；小費 GoDaddy $'+sv.tip.toFixed(2)+'、記帳 $'+l1.tipPart.toFixed(2);
+        if(sv.sale>0&&sv.tip>=0&&l1.tipPart>=0&&!eq2(sv.tip,l1.tipPart))tip+='；小費 GoDaddy $'+sv.tip.toFixed(2)+'、記帳 $'+l1.tipPart.toFixed(2);
       }
       else if(r.kind==='diff'){ left=lLbl(r.l[0]); right=gLbl(r.g[0]);
         var g0=r.g[0], l0=r.l[0];
@@ -3002,7 +3114,7 @@ function ledgerSquareItems(d){
       var svc=gv(c.svc),tip=gv(c.tip),amt=svc+tip,parts=[];
       if(c.cp){parts.push('ClassPass $'+svc.toFixed(2));if(gv(c.cpTopup)>0){amt+=gv(c.cpTopup);parts.push('加購 $'+gv(c.cpTopup).toFixed(2));}}
       else if(c.pay==='gc')parts.push('禮品卡 $'+svc.toFixed(2)+(gv(c.topup)>0?'（含補差額 $'+gv(c.topup).toFixed(2)+'）':''));
-      else parts.push('服務 $'+svc.toFixed(2)+(c.pay==='cash'?' 現金':c.pay==='venmo'?' Venmo':''));
+      else parts.push('服務 $'+svc.toFixed(2)+(c.pay==='cash'?' 現金':c.pay==='venmo'?' Venmo':isMixPay(c)?'（現金 $'+svcCashOf(c).toFixed(2)+'／刷卡 $'+r2(svc-svcCashOf(c)).toFixed(2)+'）':''));
       if(tip>0)parts.push('小費 $'+tip.toFixed(2)+((c.tipPay||'card')==='cash'?' 現金':(c.tipPay==='gc'?' 禮品卡':'')));
       var prodPart=0;
       prods.forEach(function(p,pi){ var belongs=p.store?(p.store===store):(store==='mv');
@@ -3015,6 +3127,7 @@ function ledgerSquareItems(d){
       if(usedProd[pi]||!belongs||p.date!==dateStr)return; usedProd[pi]=true;
       if(gv(p.amt)>0)items.push({label:'產品 '+(p.name||''),who:sName+(p.staff?'・'+p.staff:''),amt:r2(gv(p.amt)),desc:'產品'}); });
     (_D.gc_cards||[]).forEach(function(g){ if(g.store===store&&g.date===dateStr&&(g.amt||0)>0)items.push({label:'賣禮品卡 '+(g.code||''),who:sName,amt:r2(g.amt),desc:'店裡登記的禮品卡'}); });
+    (sDay(store,d).noShows||[]).forEach(function(n){ if(gv(n.amt)>0)items.push({label:'No-show '+(n.name||''),who:sName,amt:r2(gv(n.amt)),desc:'No-show 費（Square 直接扣卡，不經過 GoDaddy）'}); });
     (window._gcFbAll||[]).forEach(function(g){ if(g.store===store&&g.date===dateStr){ipad+=(g.amount||0)+gv(g.tip);ipadList.push((g.code||'')+' $'+(g.amount||0).toFixed(2)+(gv(g.tip)>0?'＋小費 $'+gv(g.tip).toFixed(2):''));} });
   });
   return {items:items,ipad:r2(ipad),ipadList:ipadList};
@@ -3259,6 +3372,16 @@ function getGDFee(d){
   if(!_D.gdFeeManual||!_D.gdFeeManual[mk()]||_D.gdFeeManual[mk()][d]===undefined)return '';
   return _D.gdFeeManual[mk()][d];
 }
+// GoDaddy 金額：只打數字，最後兩位自動變小數（267492 → 2674.92）。自己打小數點、貼上「$2,674.92」「-$61.54」也可以
+function gdCents(el,ev,neg){
+  var v=el.value, back=v.length-(el.selectionStart===null?v.length:el.selectionStart), del=ev&&/^delete/.test(ev.inputType||'');
+  var minus=neg&&/^\s*[(\-\u2212]/.test(v), p=v.replace(/[^\d.]/g,''), out='';
+  if(ev&&/Paste|Drop/i.test(ev.inputType||'')&&/^\d*\.\d*$/.test(p)) out=(parseFloat(p)||0).toFixed(2);
+  else { var n=p.replace(/\D/g,''); if(n&&!(del&&+n===0)) out=(+n/100).toFixed(2); }
+  el.value=(minus?'-':'')+out;
+  var pos=Math.max(0,el.value.length-back); try{el.setSelectionRange(pos,pos);}catch(e){}
+}
+window.gdCents=gdCents;
 function setGDFee(d,v){_gdRowOpen[d]=true;
   if(!_D.gdFeeManual)_D.gdFeeManual={};
   if(!_D.gdFeeManual[mk()])_D.gdFeeManual[mk()]={};
@@ -3332,7 +3455,8 @@ function calcDay(s,d){
           else cashSvc+=cpTopup;
         }
       } else {
-        if(c.pay==='card')cardSvc+=svc;
+        if(isMixPay(c)){const cashP=svcCashOf(c);cashSvc+=cashP;cardSvc+=r2(svc-cashP);}
+        else if(c.pay==='card')cardSvc+=svc;
         else if(c.pay==='venmo')venmoSvc+=svc;
         else cashSvc+=svc;
       }
@@ -3400,7 +3524,9 @@ function calcDay(s,d){
   // 禮品卡「兌換」(gcSvc) 不計入月營業額——因為賣卡當下已經算過一次了，這裡再算會重複計算；
   // 但兌換金額還是會另外分開統計（本月兌換人數/兌換總金額），也照樣算給技師的業績抽成（不受影響）。
   // ClassPass(cpSvc) 跟 產品銷售(prodSold) 都是獨立桶子，一樣算進月營業額，只是不歸在「刷卡收入」裡顯示。
-  const rev=cardSvc+cashSvc+venmoSvc+gcSold+cpSvc+prodSold;
+  // No-show 費也是營業額，但獨立一桶：由 Square 撥款，不算 GoDaddy 應收
+  const {nsFee,nsOther}=nsTotals(r);
+  const rev=cardSvc+cashSvc+venmoSvc+gcSold+cpSvc+prodSold+nsFee;
 
   // Square reconciliation
   const sqOther=gv(r.sqOther), sqCash=gv(r.sqCash), sqTip=gv(r.sqTip);
@@ -3412,7 +3538,7 @@ function calcDay(s,d){
   // 但 GoDaddy 永遠不會撥款這筆服務費(平台另外付錢，不會過卡)，所以 GD應收(gdDue)不算——這裡是兩種不同用途的公式，故意不一樣。
   // iPad 賣的禮品卡從來不會在 Square 結帳 → Square 應收（Other/Cash）自動扣掉；GoDaddy 應收（gdDue）照樣包含，因為真的有刷卡
   const sqIpad=(typeof window!=='undefined'&&window._sqIncludeIpad); // 只有舊資料轉換時會暫時設為 true
-  const calcOther=cardSvc+gcSoldCard+prodSoldCard+cardTip+venmoSvc+gcSoldVenmo+prodSoldVenmo+venmoTip+cpSvc-(sqIpad?0:ipadCard+ipadVenmo); // card+venmo payments+ClassPass(Square報告看得到)
+  const calcOther=cardSvc+gcSoldCard+prodSoldCard+cardTip+venmoSvc+gcSoldVenmo+prodSoldVenmo+venmoTip+cpSvc+nsOther-(sqIpad?0:ipadCard+ipadVenmo); // card+venmo payments+ClassPass(Square報告看得到)
   const calcCash=cashSvc+gcSoldCash+prodSoldCash+cashTip-(sqIpad?0:ipadCash);                    // cash payments (including cash tips)
   const calcGC=gcAmtUsed;                                      // gift card payments
   const calcTip=cardTip+venmoTip;
@@ -3420,29 +3546,70 @@ function calcDay(s,d){
 
   let sqDiff=null;
   const hasSq=sqOther||sqCash||sqTip||sqTotal||sqGC;
-  const hasClients=clients.length>0||gcSold>0||prodSold>0; // 這天只有賣禮品卡/產品、沒有服務客人時，也要照樣對帳（刷卡一樣會進 Square 的當日結算）
+  const hasClients=clients.length>0||gcSold>0||prodSold>0||nsFee>0; // 這天只有賣禮品卡/產品、沒有服務客人時，也要照樣對帳（刷卡一樣會進 Square 的當日結算）
   if(hasSq&&hasClients){
-    sqDiff=Math.round((sqTotal>0 ? sqTotal-calcTotal : (sqOther+sqCash+sqGC)-calcTotal)*100)/100;
+    sqDiff=Math.round((sqTotal>0 ? sqTotal-calcTotal-(nsFee-nsOther) : (sqOther+sqCash+sqGC)-calcTotal)*100)/100;
   }
 
-  return{ipadCard,ipadCash,ipadVenmo,gcTip,gcSoldTip,cardSvc,cashSvc,venmoSvc,cpSvc,gcSvc,gcAmtUsed,gcSold,gcSoldCard,gcSoldCash,prodSold,prodSoldCard,prodSoldCash,prodSoldVenmo,cardTip,cashTip,venmoTip,gdDue,rev,
+  return{nsFee,nsOther,ipadCard,ipadCash,ipadVenmo,gcTip,gcSoldTip,cardSvc,cashSvc,venmoSvc,cpSvc,gcSvc,gcAmtUsed,gcSold,gcSoldCard,gcSoldCash,prodSold,prodSoldCard,prodSoldCash,prodSoldVenmo,cardTip,cashTip,venmoTip,gdDue,rev,
     calcOther,calcCash,calcGC,calcTip,calcTotal,sqDiff,hasSq,hasClients};
 }
 
 function calcMonth(s){
   const days=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
-  let cardSvc=0,cashSvc=0,venmoSvc=0,cpSvc=0,gcSvc=0,gcSold=0,prodSold=0,cardTip=0,cashTip=0,venmoTip=0,gdDue=0;
+  let cardSvc=0,cashSvc=0,venmoSvc=0,cpSvc=0,gcSvc=0,gcSold=0,prodSold=0,cardTip=0,cashTip=0,venmoTip=0,gdDue=0,nsFee=0;
   for(let d=1;d<=days;d++){
     const t=calcDay(s,d);
     cardSvc+=t.cardSvc; cashSvc+=t.cashSvc; venmoSvc+=t.venmoSvc; cpSvc+=t.cpSvc;
-    gcSvc+=t.gcSvc; gcSold+=t.gcSold; prodSold+=t.prodSold; cardTip+=t.cardTip; cashTip+=t.cashTip; venmoTip+=t.venmoTip; gdDue+=t.gdDue;
+    nsFee+=t.nsFee; gcSvc+=t.gcSvc; gcSold+=t.gcSold; prodSold+=t.prodSold; cardTip+=t.cardTip; cashTip+=t.cashTip; venmoTip+=t.venmoTip; gdDue+=t.gdDue;
   }
-  const rev=cardSvc+cashSvc+venmoSvc+gcSold+cpSvc+prodSold;
-  return{cardSvc,cashSvc,venmoSvc,cpSvc,gcSvc,gcSold,prodSold,cardTip,cashTip,venmoTip,gdDue,rev};
+  const rev=cardSvc+cashSvc+venmoSvc+gcSold+cpSvc+prodSold+nsFee;
+  return{nsFee,cardSvc,cashSvc,venmoSvc,cpSvc,gcSvc,gcSold,prodSold,cardTip,cashTip,venmoTip,gdDue,rev};
 }
 
 // ── GODADDY 計算（自然日，與 Square 同步）──
 
+// ── 即時更新 ──
+// 任何地方存檔之後，畫面上「算出來的數字」都會自動重算（只更新數字，不重畫輸入框，打字不會被打斷）
+var _liveTimer=null,_liveBusy=false;
+function scheduleLiveTick(){ if(_liveBusy)return; clearTimeout(_liveTimer); _liveTimer=setTimeout(liveTick,120); }
+function activePage(){ var e=document.querySelector('.page.on'); return e?e.id.replace('page-',''):''; }
+function liveTick(){
+  if(_liveBusy)return; _liveBusy=true;
+  try{
+    var p=activePage();
+    if(p==='mv'){
+      var n=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
+      for(var d=1;d<=n;d++){ if(!document.getElementById('dc-'+d))continue; updateDaySummary(d); refreshRowCalcs(d); }
+    }
+    else if(p==='home')updateAll();
+    else if(p==='tips')renderTipMonthGrid();
+    else if(p==='att'){renderAttSummary();renderAttStoreSum();}
+    else if(p==='gc')renderGCMonthStats();
+  }catch(e){console.error('即時更新失敗：',e);}
+  finally{_liveBusy=false;}
+}
+// 重畫目前打開的頁面（換月份、收到其他裝置的更新時用）。正在這一頁打字的話，等離開輸入框再重畫
+function renderActivePage(){
+  var p=activePage(), el=document.querySelector('.page.on'), a=document.activeElement;
+  if(el&&a&&a!==document.body&&el.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|file)$/.test(a.type)){
+    if(!a._waitRender){a._waitRender=true;a.addEventListener('blur',function(){a._waitRender=false;setTimeout(renderActivePage,250);},{once:true});}
+    return;
+  }
+  var f={cal:renderCalPage,cardexp:renderCardExpPage,stockout:renderStockPage,products:renderProductsPage,members:renderMembersPage,staff:renderStaffPage,
+    tips:renderTipsPage,att:renderAttPage,cd:renderCDPage,reviews:renderReviewsPage,report:renderReportPage,payroll:renderPayrollPage,ledger:renderLdgPage,import:renderImportPage,bankr:renderBnkPage}[p];
+  if(f)f();
+}
+// 各頁自己的「月份」下拉選單：上面換月份時一起換，不會停在舊的月份
+var _lastMonth=null;
+function syncMonthSelects(){
+  var mo=mk(); if(_lastMonth===mo)return; var first=_lastMonth===null; _lastMonth=mo; _calSelDay=null; if(first)return;
+  ['cd-month-sel','cex-month-sel','stk-month-sel','gc-month-sel'].forEach(function(id){
+    var e=document.getElementById(id); if(!e)return;
+    if(![].some.call(e.options,function(o){return o.value===mo;})){var o=document.createElement('option');o.value=mo;o.textContent=mo;e.appendChild(o);}
+    e.value=mo;
+  });
+}
 // ── NAV ──
 function changeMonth(d){_gdRowOpen={};cur.setMonth(cur.getMonth()+d);renderAll();}
 // ── Square 商品清單：老闆上傳 Square 匯出的 CSV，存到 storeList/catalog，店務清單打字時拿來當建議品名 ──
@@ -3635,6 +3802,7 @@ function renderDay(d,dow){
     if(t.cpSvc>0) badges+=`<span class='bdg cp'>CP ${$f(t.cpSvc)}</span>`;
     if(t.gcSvc>0) badges+=`<span class='bdg gc'>GC ${$f(t.gcAmtUsed)}</span>`;
     if(t.gcSold>0) badges+=`<span class='bdg gc' style="background:#FFF8EC;color:#9A6A10;border-color:#F0DDB0">🎁 賣卡 ${$f(t.gcSold)}</span>`;
+    if(t.nsFee>0) badges+=`<span class='bdg' style="background:#FDF6F1;color:#A0522D;border:1px solid #E6CDBB">No-show ${$f(t.nsFee)}</span>`;
     if(t.cashTip>0) badges+=`<span class='bdg tk'>現金小費 ${$f(t.cashTip)}</span>`;
     var missingNames=(r.clients||[]).filter(c=>!c.clientName&&c.svc).length;
     var sqMiss=(r.clients||[]).filter(c=>c.sqMissing).length;
@@ -3663,6 +3831,8 @@ function renderDay(d,dow){
           <tbody id="ctb-${d}"></tbody>
         </table>
         <button class='add-client-btn' onclick="addClient(${d})">＋ 新增客人</button>
+        <button class='add-client-btn' onclick="addNoShow(${d})">＋ No-show 費</button>
+        <div id="nsh-${d}"></div>
         <div id="mrd-${d}"></div>
         <div id="gcs-${d}"></div>
       </div>
@@ -3695,6 +3865,7 @@ function renderDay(d,dow){
   updateDaySummary(d);
   renderMemberDetectBanner(d);
   renderDayGcSales(d);
+  renderNoShows(d);
 }
 
 // ── 每日記帳：自動顯示這天這家店賣出的禮品卡（店裡手動登記＋iPad 賣出）──
@@ -3758,44 +3929,8 @@ function renderDayGcSales(d){
     +'</div>';
 }
 
-function renderClientTable(d){
-  const tbody=document.getElementById(`ctb-${d}`);if(!tbody)return;
-  // Save scroll position to prevent jump
-  const sy=window.scrollY;
-  const r=sDay(activeStore,d);
-  tbody.innerHTML='';
-  (r.clients||[]).forEach((c,i)=>{
-    const isGC=c.pay==='gc';
-    const tr=document.createElement('tr');
-    tr.innerHTML=`
-      <td style="text-align:center;width:20px"><span class="row-flag${c.flagged?' on':''}" onclick="toggleClientFlag(${d},${i},this)" title="標記有問題">⚠️</span></td>
-      <td style="color:var(--faint);font-size:11px;text-align:center;width:24px">${i+1}</td>
-      <td style="min-width:130px"><input type="text" class='ti' placeholder="客人名字" value="${(c.clientName||'').replace(/"/g,'&quot;')}" oninput="updC(${d},${i},'clientName',this.value)" style="width:100%;box-sizing:border-box;font-size:12px;color:var(--sub);${!c.clientName?'border-color:#F0A090;background:#FFF5F3;':''}">${c.sqMissing?`<div style="font-size:9.5px;color:#B45309;margin-top:2px;white-space:nowrap" title="同步時 Square 找不到這筆，所以保留沒刪。如果是重複的就按右邊 × 刪掉；確認是對的就按「沒問題」">⚠ Square 找不到 <span onclick="updC(${d},${i},'sqMissing',false)" style="cursor:pointer;text-decoration:underline">沒問題</span></div>`:''}</td>
-      <td>${buildTechSel(d,i,c)}</td>
-      <td><input type="text" inputmode="decimal" class='ti' placeholder="服務費" min="0" step="0.01" value="${c.svc||''}" oninput="updC(${d},${i},'svc',this.value)" style="width:80px"></td>
-      <td>
-        <div class='tgl-grp'>
-          ${isGC?`<button class='tgl on-gc' onclick="setPay(${d},${i},'card',this)" title="點擊切換為刷卡">✓ GC</button>`:`
-          <button class="tgl ${c.pay==='card'?'on-card':''}" onclick="setPay(${d},${i},'card',this)">刷卡</button>
-          <button class="tgl ${c.pay==='cash'?'on-cash':''}" onclick="setPay(${d},${i},'cash',this)">現金</button>
-          <button class="tgl ${c.pay==='venmo'?'on-venmo':''}" onclick="setPay(${d},${i},'venmo',this)">Venmo</button>
-          <button class='tgl' onclick="setPay(${d},${i},'gc',this)">GC</button>`}
-        </div>
-      </td>
-      <td style="text-align:center">
-        <button class="tgl ${c.cp?'on-cp':''}" onclick="toggleCP(${d},${i},this)">${c.cp?'✓ CP':'CP'}</button>
-      </td>
-      <td style="min-width:80px;max-width:80px;overflow:hidden">
-        ${isGC?`<input type="text" inputmode="decimal" class='ti' placeholder="GC金額" min="0" step="0.01" value="${c.gcAmt||''}" oninput="updC(${d},${i},'gcAmt',this.value)" style="width:72px" title="Gift Card 使用金額（整筆都是禮品卡付的話可以留空，系統會自動用服務金額計算；只有部分用禮品卡、部分補差額時才需要填實際扣了多少）">`:`<span style="color:var(--faint);font-size:11px">—</span>`}
-      </td>
-      <td style="min-width:205px;max-width:205px;overflow:hidden">
-        ${isGC?`<div class='tgl-grp'><input type="text" inputmode="decimal" class='ti' placeholder="0.00" min="0" step="0.01" value="${c.topup||''}" oninput="updC(${d},${i},'topup',this.value)" style="width:55px" title="補差額"><button class='tgl ${(!c.topupPay||c.topupPay==="card")?"on-card":""}' onclick="setTopup(${d},${i},'card',this)">刷卡</button><button class='tgl ${c.topupPay==="cash"?"on-cash":""}' onclick="setTopup(${d},${i},'cash',this)">現金</button><button class='tgl ${c.topupPay==="venmo"?"on-venmo":""}' onclick="setTopup(${d},${i},'venmo',this)">Venmo</button></div>`
-        :(c.cp?`<div class='tgl-grp'><input type="text" inputmode="decimal" class='ti' placeholder="加購$" min="0" step="0.01" value="${c.cpTopup||''}" oninput="updC(${d},${i},'cpTopup',this.value)" style="width:55px" title="ClassPass加購金額（客人另外付的錢，算一般抽成）"><button class='tgl ${(!c.cpTopupPay||c.cpTopupPay==="card")?"on-card":""}' onclick="setCPTopupPay(${d},${i},'card',this)">刷卡</button><button class='tgl ${c.cpTopupPay==="cash"?"on-cash":""}' onclick="setCPTopupPay(${d},${i},'cash',this)">現金</button><button class='tgl ${c.cpTopupPay==="venmo"?"on-venmo":""}' onclick="setCPTopupPay(${d},${i},'venmo',this)">Venmo</button></div>`
-        :`<span style="color:var(--faint);font-size:11px">—</span>`)}
-      </td>
-      <td>
-        <input type="text" inputmode="decimal" class='ti' placeholder="Tip" min="0" step="0.01" value="${c.tip||''}" oninput="updC(${d},${i},'tip',this.value)" style="width:65px">
-        ${(()=>{
+// 小費不足補款提示（每日記帳那一列 Tip 旁邊）
+function clientSuppHtml(d,c){
           const techName=Array.isArray(c.staff)&&c.staff.length>0?c.staff[0]:(c.tech||'');
           if(!techName)return '';
           const cfg=staffPayCfg(techName);
@@ -3837,7 +3972,57 @@ function renderClientTable(d){
           if(mergedTip>=minT)return '';
           const supp=minT-mergedTip;
           return `<span style="color:#C0392B;font-size:11px;font-weight:600;white-space:nowrap">+$${supp.toFixed(2)}補</span>`;
-        })()}
+}
+function clientGcHint(c){return (c.pay==='gc'&&gv(c.tip)>0&&c.tipPay!=='gc'&&gv(c.gcAmt)>0&&Math.abs(gv(c.gcAmt)-(gv(c.svc)-gv(c.topup)+gv(c.tip)))<0.01)?`<div style="font-size:10px;color:var(--tip);margin-top:2px">GC金額含小費？小費請點「GC」</div>`:'';}
+function clientTotText(c){return (gv(c.svc)+gv(c.tip)+gv(c.cpTopup))>0?'$'+(gv(c.svc)+gv(c.tip)+gv(c.cpTopup)).toFixed(2):'—';}
+function refreshRowCalcs(d){ // 只更新算出來的格子，輸入框不動
+  (sDay(activeStore,d).clients||[]).forEach(function(c,i){
+    var t=document.getElementById('rowtot-'+d+'-'+i), u=document.getElementById('supp-'+d+'-'+i), g=document.getElementById('gchint-'+d+'-'+i);
+    if(t)t.textContent=clientTotText(c);
+    if(u)u.innerHTML=clientSuppHtml(d,c);
+    if(g)g.innerHTML=clientGcHint(c);
+  });
+}
+function renderClientTable(d){
+  const tbody=document.getElementById(`ctb-${d}`);if(!tbody)return;
+  // Save scroll position to prevent jump
+  const sy=window.scrollY;
+  const r=sDay(activeStore,d);
+  tbody.innerHTML='';
+  (r.clients||[]).forEach((c,i)=>{
+    const isGC=c.pay==='gc';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="text-align:center;width:20px"><span class="row-flag${c.flagged?' on':''}" onclick="toggleClientFlag(${d},${i},this)" title="標記有問題">⚠️</span></td>
+      <td style="color:var(--faint);font-size:11px;text-align:center;width:24px">${i+1}</td>
+      <td style="min-width:130px"><input type="text" class='ti' placeholder="客人名字" value="${(c.clientName||'').replace(/"/g,'&quot;')}" oninput="updC(${d},${i},'clientName',this.value)" style="width:100%;box-sizing:border-box;font-size:12px;color:var(--sub);${!c.clientName?'border-color:#F0A090;background:#FFF5F3;':''}">${c.sqMissing?`<div style="font-size:9.5px;color:#B45309;margin-top:2px;white-space:nowrap" title="同步時 Square 找不到這筆，所以保留沒刪。如果是重複的就按右邊 × 刪掉；確認是對的就按「沒問題」">⚠ Square 找不到 <span onclick="updC(${d},${i},'sqMissing',false)" style="cursor:pointer;text-decoration:underline">沒問題</span></div>`:''}</td>
+      <td>${buildTechSel(d,i,c)}</td>
+      <td><input type="text" inputmode="decimal" class='ti' placeholder="服務費" min="0" step="0.01" value="${c.svc||''}" oninput="updC(${d},${i},'svc',this.value)" style="width:80px"></td>
+      <td>
+        <div class='tgl-grp'>
+          ${isGC?`<button class='tgl on-gc' onclick="setPay(${d},${i},'card',this)" title="點擊切換為刷卡">✓ GC</button>`:`
+          <button class="tgl ${c.pay==='card'&&!isMixPay(c)?'on-card':''}" onclick="setPay(${d},${i},'card',this)">刷卡</button>
+          <button class="tgl ${c.pay==='cash'?'on-cash':''}" onclick="setPay(${d},${i},'cash',this)">現金</button>
+          <button class="tgl ${c.pay==='venmo'?'on-venmo':''}" onclick="setPay(${d},${i},'venmo',this)">Venmo</button>
+          <button class='tgl' onclick="setPay(${d},${i},'gc',this)">GC</button>${c.cp?'':`
+          <button class="tgl ${isMixPay(c)?'on-cash':''}" onclick="setMix(${d},${i})" title="服務費一部分付現金、一部分刷卡">現＋卡</button>`}`}
+        </div>
+        ${isMixPay(c)?`<div style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;white-space:nowrap">現金 <input type="text" inputmode="decimal" class='ti' placeholder="${svcCashOf(c).toFixed(2)}" value="${c.cashPart===undefined||c.cashPart===null?'':c.cashPart}" oninput="updC(${d},${i},'cashPart',this.value)" style="width:62px" title="服務費裡付現金的金額；空白＝一半"> ＋ 刷卡 <b id="mixcard-${d}-${i}" style="color:var(--ok)">$${r2(gv(c.svc)-svcCashOf(c)).toFixed(2)}</b></div>`:''}
+      </td>
+      <td style="text-align:center">
+        <button class="tgl ${c.cp?'on-cp':''}" onclick="toggleCP(${d},${i},this)">${c.cp?'✓ CP':'CP'}</button>
+      </td>
+      <td style="min-width:80px;max-width:80px;overflow:hidden">
+        ${isGC?`<input type="text" inputmode="decimal" class='ti' placeholder="GC金額" min="0" step="0.01" value="${c.gcAmt||''}" oninput="updC(${d},${i},'gcAmt',this.value)" style="width:72px" title="Gift Card 使用金額（整筆都是禮品卡付的話可以留空，系統會自動用服務金額計算；只有部分用禮品卡、部分補差額時才需要填實際扣了多少）">`:`<span style="color:var(--faint);font-size:11px">—</span>`}
+      </td>
+      <td style="min-width:205px;max-width:205px;overflow:hidden">
+        ${isGC?`<div class='tgl-grp'><input type="text" inputmode="decimal" class='ti' placeholder="0.00" min="0" step="0.01" value="${c.topup||''}" oninput="updC(${d},${i},'topup',this.value)" style="width:55px" title="補差額"><button class='tgl ${(!c.topupPay||c.topupPay==="card")?"on-card":""}' onclick="setTopup(${d},${i},'card',this)">刷卡</button><button class='tgl ${c.topupPay==="cash"?"on-cash":""}' onclick="setTopup(${d},${i},'cash',this)">現金</button><button class='tgl ${c.topupPay==="venmo"?"on-venmo":""}' onclick="setTopup(${d},${i},'venmo',this)">Venmo</button></div>`
+        :(c.cp?`<div class='tgl-grp'><input type="text" inputmode="decimal" class='ti' placeholder="加購$" min="0" step="0.01" value="${c.cpTopup||''}" oninput="updC(${d},${i},'cpTopup',this.value)" style="width:55px" title="ClassPass加購金額（客人另外付的錢，算一般抽成）"><button class='tgl ${(!c.cpTopupPay||c.cpTopupPay==="card")?"on-card":""}' onclick="setCPTopupPay(${d},${i},'card',this)">刷卡</button><button class='tgl ${c.cpTopupPay==="cash"?"on-cash":""}' onclick="setCPTopupPay(${d},${i},'cash',this)">現金</button><button class='tgl ${c.cpTopupPay==="venmo"?"on-venmo":""}' onclick="setCPTopupPay(${d},${i},'venmo',this)">Venmo</button></div>`
+        :`<span style="color:var(--faint);font-size:11px">—</span>`)}
+      </td>
+      <td>
+        <input type="text" inputmode="decimal" class='ti' placeholder="Tip" min="0" step="0.01" value="${c.tip||''}" oninput="updC(${d},${i},'tip',this.value)" style="width:65px">
+        <span id="supp-${d}-${i}">${clientSuppHtml(d,c)}</span>
         ${(()=>{
           const tn2=Array.isArray(c.staff)&&c.staff.length>0?c.staff[0]:(c.tech||'');
           if(!tn2)return '';
@@ -3853,9 +4038,9 @@ function renderClientTable(d){
           <button class="tgl ${c.tipPay==='venmo'?'on-venmo':''}" onclick="setTipPay(${d},${i},'venmo',this)">Venmo</button>
           ${c.pay==='gc'?`<button class="tgl ${c.tipPay==='gc'?'on-gc':''}" onclick="setTipPay(${d},${i},'gc',this)" title="小費也是用禮品卡付的">GC</button>`:''}
         </div>
-        ${(c.pay==='gc'&&gv(c.tip)>0&&c.tipPay!=='gc'&&gv(c.gcAmt)>0&&Math.abs(gv(c.gcAmt)-(gv(c.svc)-gv(c.topup)+gv(c.tip)))<0.01)?`<div style="font-size:10px;color:var(--tip);margin-top:2px">GC金額含小費？小費請點「GC」</div>`:''}
+        <span id="gchint-${d}-${i}">${clientGcHint(c)}</span>
       </td>
-      <td style="text-align:right;font-weight:600;font-size:13px;white-space:nowrap;color:var(--text);min-width:60px">${(gv(c.svc)+gv(c.tip)+gv(c.cpTopup))>0?'$'+(gv(c.svc)+gv(c.tip)+gv(c.cpTopup)).toFixed(2):'—'}</td>
+      <td id="rowtot-${d}-${i}" style="text-align:right;font-weight:600;font-size:13px;white-space:nowrap;color:var(--text);min-width:60px">${clientTotText(c)}</td>
       <td style="text-align:center">
         <input type="checkbox" class='pos-chk' ${c.posOk?'checked':''} onchange="updC(${d},${i},'posOk',this.checked)" title="POS 機已對帳">
       </td>
@@ -3878,7 +4063,7 @@ function renderClientTable(d){
       const corrSvc=c.corrSvc!==undefined?c.corrSvc:'';
       const corrTip=c.corrTip!==undefined?c.corrTip:'';
       const isCard=c.pay==='card';
-      const corrGD=(corrSvc!==''||corrTip!=='')?(((isCard?gv(corrSvc):0)+((c.tipPay||'card')==='card'?gv(corrTip):0))*GD_FEE):null;
+      const corrGD=(corrSvc!==''||corrTip!=='')?(((isCard&&corrSvc!==''?Math.max(0,gv(corrSvc)-svcCashOf(c)):0)+((c.tipPay||'card')==='card'?gv(corrTip):0))*GD_FEE):null;
       const staffList=activeStaffList();
       const selectedStaff=c.staff||[];
       const staffTags=staffList.length>0
@@ -3932,6 +4117,7 @@ function updateDaySummary(d){
     if(t.cpSvc>0) badges+=`<span class='bdg cp'>CP ${$f(t.cpSvc)}</span>`;
     if(t.gcSvc>0) badges+=`<span class='bdg gc'>GC ${$f(t.gcAmtUsed)}</span>`;
     if(t.gcSold>0) badges+=`<span class='bdg gc' style="background:#FFF8EC;color:#9A6A10;border-color:#F0DDB0">🎁 賣卡 ${$f(t.gcSold)}</span>`;
+    if(t.nsFee>0) badges+=`<span class='bdg' style="background:#FDF6F1;color:#A0522D;border:1px solid #E6CDBB">No-show ${$f(t.nsFee)}</span>`;
     if(t.cashTip>0) badges+=`<span class='bdg tk'>現金小費 ${$f(t.cashTip)}</span>`;
     var missingNames2=(sDay(activeStore,d).clients||[]).filter(c=>!c.clientName&&c.svc).length;
     var sqMiss2=(sDay(activeStore,d).clients||[]).filter(c=>c.sqMissing).length;
@@ -3970,7 +4156,7 @@ function updCorr(d,i,field,v,inp){
   const el=document.getElementById(`corr-gd-${d}-${i}`);
   if(el){
     if(corrSvc!==null||corrTip!==null){
-      const gdAmt=((isCard?(corrSvc||0):0)+((c.tipPay||'card')==='card'?(corrTip||0):0))*GD_FEE;
+      const gdAmt=((isCard&&corrSvc!==null?Math.max(0,corrSvc-svcCashOf(c)):0)+((c.tipPay||'card')==='card'?(corrTip||0):0))*GD_FEE;
       el.innerHTML=`GoDaddy 應收：<strong>$${gdAmt.toFixed(2)}</strong>`;
     } else {
       el.textContent='填入正確金額後顯示 GoDaddy 應收';
@@ -4011,25 +4197,72 @@ function addClient(d){
     if(rows?.length)rows[rows.length-1].querySelector('input')?.focus();
   },30);
 }
-function delClient(d,i){sDay(activeStore,d).clients.splice(i,1);save();renderClientTable(d);updateDaySummary(d);updateAll();}
+// 刪掉客人時，小費分配（用「第幾位客人」記的）要跟著往前移，不然會套到別的客人身上
+function removeDayClients(store,mo,d,drop){
+  var day=_D[store]&&_D[store][mo]&&_D[store][mo][d]; if(!day||!Array.isArray(day.clients))return;
+  var map={},keep=[]; day.clients.forEach(function(c,i){if(!drop(c,i)){map[i]=keep.length;keep.push(c);}});
+  if(keep.length===day.clients.length)return;
+  day.clients=keep;
+  var ts=_D.tipSplitState&&_D.tipSplitState[mo]&&_D.tipSplitState[mo][d];
+  if(ts){var n={};Object.keys(ts).forEach(function(k){var p=k.split('_');if(p[0]!==store){n[k]=ts[k];return;}var x=map[parseInt(p[1],10)];if(x!==undefined)n[store+'_'+x]=ts[k];});_D.tipSplitState[mo][d]=n;}
+  delete tipSplitSel['txnsplit_'+mo+'_'+d];
+}
+function delClient(d,i){removeDayClients(activeStore,mk(),d,function(c,k){return k===i;});save();renderClientTable(d);updateDaySummary(d);updateAll();}
 function updC(d,i,f,v){
   const c=sDay(activeStore,d).clients[i];if(!c)return;
   var stringFields=['tech','clientName'];
+  if(f==='tech'&&c.tech&&v&&v!==c.tech){ // 換技師：這位客人存過的小費分配，裡面的舊技師也換成新的
+    const ts=_D.tipSplitState&&_D.tipSplitState[mk()]&&_D.tipSplitState[mk()][d], k=activeStore+'_'+i;
+    if(ts&&Array.isArray(ts[k])&&ts[k].indexOf(c.tech)>=0)ts[k]=ts[k].map(n=>n===c.tech?v:n).filter((n,x,a)=>a.indexOf(n)===x);
+  }
   c[f]=typeof v==='boolean'?v:v===''?'':stringFields.indexOf(f)>=0?v:parseFloat(v)||0;save();
   if(f==='sqMissing'&&!v)delete c.sqMissing;
   if(f==='tech'||f==='cashTipOk'||f==='sqMissing'||f==='orig')renderClientTable(d);
+  if(f==='svc'||f==='cashPart')refreshMixLabel(d,i,c);
+  refreshRowCalcs(d);
   if(f==='clientName'||f==='svc'||f==='tech')renderMemberDetectBanner(d);
   updateDaySummary(d);updateAll();
 }
 function setPay(d,i,val,btn){
   const c=sDay(activeStore,d).clients[i];if(!c)return;
-  c.pay=val;save();
+  c.pay=val;delete c.mix;delete c.cashPart;save();
   const grp=btn.closest('.tgl-grp');
   grp.querySelectorAll('.tgl').forEach(b=>{
     b.className='tgl'+( b===btn?(' on-'+( val==='card'?'card':val==='cash'?'cash':'gc')):'');
   });
   renderClientTable(d);updateDaySummary(d);updateAll();
 }
+function setMix(d,i){
+  const c=sDay(activeStore,d).clients[i];if(!c)return;
+  c.pay='card';c.mix=true;if(c.cashPart===undefined)c.cashPart='';
+  save();renderClientTable(d);updateDaySummary(d);updateAll();
+}
+window.setMix=setMix;
+function refreshMixLabel(d,i,c){ // 打字時只更新數字，不重畫整張表，游標才不會跳掉
+  const e=document.getElementById(`mixcard-${d}-${i}`);if(!e)return;
+  e.textContent='$'+r2(gv(c.svc)-svcCashOf(c)).toFixed(2);
+  const inp=e.parentElement.querySelector('input');if(inp)inp.placeholder=r2(gv(c.svc)/2).toFixed(2);
+}
+// ── No-show 費 ──
+function addNoShow(d){const r=sDay(activeStore,d);(r.noShows=r.noShows||[]).push({name:'',amt:'',col:'card'});save();renderNoShows(d);
+  const b=document.getElementById(`nsh-${d}`),l=b?b.querySelectorAll('input.ns-name'):[];if(l.length)l[l.length-1].focus();}
+function updNoShow(d,i,f,v){const n=(sDay(activeStore,d).noShows||[])[i];if(!n)return;n[f]=f==='amt'?(v===''?'':parseFloat(String(v).replace(/[$,\s]/g,''))||0):v;save();if(f==='col')renderNoShows(d);updateDaySummary(d);updateAll();}
+function delNoShow(d,i){const r=sDay(activeStore,d);if(!r.noShows)return;r.noShows.splice(i,1);save();renderNoShows(d);updateDaySummary(d);updateAll();}
+function renderNoShows(d){
+  const box=document.getElementById(`nsh-${d}`);if(!box)return;
+  const l=sDay(activeStore,d).noShows||[];if(!l.length){box.innerHTML='';return;}
+  const esc=v=>String(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  box.innerHTML=`<div style="margin-top:8px;border:1px solid #E6CDBB;background:#FDF6F1;border-radius:8px;padding:8px 12px">
+    <div style="font-size:12px;font-weight:700;color:#A0522D;margin-bottom:4px">No-show 費（客人沒來，Square 直接扣卡）</div>
+    ${l.map((n,i)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;font-size:12px">
+      <input type="text" class="ti ns-name" placeholder="客人名字" value="${esc(n.name)}" oninput="updNoShow(${d},${i},'name',this.value)" style="width:140px">
+      <input type="text" inputmode="decimal" class="ti" placeholder="金額" value="${esc(n.amt)}" oninput="updNoShow(${d},${i},'amt',this.value)" style="width:80px">
+      <span style="color:var(--sub);font-size:11px">Square 欄位</span>
+      <span class="tgl-grp"><button class="tgl ${n.col!=='other'?'on-card':''}" onclick="updNoShow(${d},${i},'col','card')">Card</button><button class="tgl ${n.col==='other'?'on-card':''}" onclick="updNoShow(${d},${i},'col','other')">Other</button></span>
+      <button class="del-btn" onclick="delNoShow(${d},${i})" title="刪除">×</button></div>`).join('')}
+    <div style="font-size:10px;color:var(--faint);margin-top:2px">算進當日營業額；不算 GoDaddy 應收，也不算技師業績。</div></div>`;
+}
+window.addNoShow=addNoShow;window.updNoShow=updNoShow;window.delNoShow=delNoShow;
 function setTopup(d,i,val,btn){
   const c=sDay(activeStore,d).clients[i];if(!c)return;
   c.topupPay=val;save();
@@ -4096,6 +4329,7 @@ function updateAll(){
     s('ov-gcredeem-count', combinedR.count||'—');
     s('ov-gcredeem-amt', combinedR.totalAmt?$n(combinedR.totalAmt):'—');
   })();
+  s('ov-ns',(mv.nsFee+sr.nsFee)?$n(mv.nsFee+sr.nsFee):'—'); s('sc-mv-ns',mv.nsFee?$n(mv.nsFee):'—'); s('sc-sr-ns',sr.nsFee?$n(sr.nsFee):'—');
   s('ov-card',(mv.cardSvc+sr.cardSvc)?$n(mv.cardSvc+sr.cardSvc):'—');
   s('ov-cash',(mv.cashSvc+sr.cashSvc)?$n(mv.cashSvc+sr.cashSvc):'—');
   s('ov-venmo',(mv.venmoSvc+sr.venmoSvc)?$n(mv.venmoSvc+sr.venmoSvc):'—');
@@ -4107,7 +4341,7 @@ function updateAll(){
   s('ov-sr',srRevR?$n(srRevR):'—');
   // 加總檢查：用未四捨五入的精確值互相比對，不要跟上面顯示用的整數比，避免因為捨去產生假的差異警示
   const rawTot=mv.rev+sr.rev;
-  const checkSum=(mv.cardSvc+sr.cardSvc)+(mv.cashSvc+sr.cashSvc)+(mv.venmoSvc+sr.venmoSvc)+(mv.gcSold+sr.gcSold)+(mv.cpSvc+sr.cpSvc)+(mv.prodSold+sr.prodSold);
+  const checkSum=(mv.cardSvc+sr.cardSvc)+(mv.cashSvc+sr.cashSvc)+(mv.venmoSvc+sr.venmoSvc)+(mv.gcSold+sr.gcSold)+(mv.cpSvc+sr.cpSvc)+(mv.prodSold+sr.prodSold)+(mv.nsFee+sr.nsFee);
   const ckEl=document.getElementById('ov-checksum');
   if(ckEl){
     const roundedDiff=Math.round((checkSum-rawTot)*100)/100;
@@ -4132,13 +4366,13 @@ function updateAll(){
   (function(){
     var mvCk=document.getElementById('sc-mv-checksum');
     if(mvCk){
-      var mvSum=mv.cardSvc+mv.cashSvc+mv.venmoSvc+mv.gcSold+mv.cpSvc+mv.prodSold;
+      var mvSum=mv.cardSvc+mv.cashSvc+mv.venmoSvc+mv.gcSold+mv.cpSvc+mv.prodSold+(+mv.nsFee||0);
       var mvDiff=Math.round((mvSum-mv.rev)*100)/100;
       mvCk.textContent=mvRevR?('明細加總 '+$f(mvSum)+'（與上方月營業額差 '+(Math.abs(mvDiff)<0.01?'$0.00（相符 ✓）':(mvDiff>=0?'+':'')+$f(mvDiff))+'）'):'';
     }
     var srCk=document.getElementById('sc-sr-checksum');
     if(srCk){
-      var srSum=sr.cardSvc+sr.cashSvc+sr.venmoSvc+sr.gcSold+sr.cpSvc+sr.prodSold;
+      var srSum=sr.cardSvc+sr.cashSvc+sr.venmoSvc+sr.gcSold+sr.cpSvc+sr.prodSold+(+sr.nsFee||0);
       var srDiff=Math.round((srSum-sr.rev)*100)/100;
       srCk.textContent=srRevR?('明細加總 '+$f(srSum)+'（與上方月營業額差 '+(Math.abs(srDiff)<0.01?'$0.00（相符 ✓）':(srDiff>=0?'+':'')+$f(srDiff))+'）'):'';
     }
@@ -4180,11 +4414,11 @@ function updateAll(){
     var el=document.getElementById('gdb-recon'); if(!el)return;
     if(_ms){ el.innerHTML=''; return; }
     var expAll=0,pend=0,pendDays=[],rows=[],expl=0,unexpl=0;
-    var B={rev:0,cardTip:0,cash:0,venmo:0,cp:0,nonCard:0};
+    var B={ns:0,rev:0,cardTip:0,cash:0,venmo:0,cp:0,nonCard:0};
     for(var d=1;d<=days;d++){
       var tm=calcDay('mv',d), ts=calcDay('sr',d);
       [tm,ts].forEach(function(t){
-        B.rev+=t.rev; B.cardTip+=t.cardTip; B.cash+=t.cashSvc; B.venmo+=t.venmoSvc; B.cp+=t.cpSvc;
+        B.ns+=t.nsFee; B.rev+=t.rev; B.cardTip+=t.cardTip; B.cash+=t.cashSvc; B.venmo+=t.venmoSvc; B.cp+=t.cpSvc;
         B.nonCard+=(t.gcSold-t.gcSoldCard)+(t.prodSold-t.prodSoldCard);
       });
       var e=r2(tm.gdDue+ts.gdDue); expAll+=e;
@@ -4213,6 +4447,7 @@ function updateAll(){
       +(B.cash>0?line('－ 現金收入（不經過 GoDaddy）','-'+$f(B.cash)):'')
       +(B.venmo>0?line('－ Venmo 收入（不經過 GoDaddy）','-'+$f(B.venmo)):'')
       +(B.cp>0?line('－ ClassPass（由 ClassPass 另外付款）','-'+$f(B.cp)):'')
+      +(B.ns>0?line('－ No-show 費（Square 直接扣卡撥款，不經過 GoDaddy）','-'+$f(B.ns)):'')
       +(B.nonCard>0.004?line('－ 用現金／Venmo 賣的禮品卡、產品','-'+$f(B.nonCard)):'')
       +line('＝ 每日記帳算出應該刷卡的金額（＝下面兩店「GoDaddy 對帳金額」合計）',$f(expAll),{top:true})
       +(pend>0?'<div style="display:flex;justify-content:space-between"><span>－ 還沒撥款／還沒填實收的日子（'+pendLbl+'）</span><b>-'+$f(pend)+'</b></div>':'')
@@ -4273,6 +4508,7 @@ function applyMonthSummary(appM, s){
   s=s||{};
   var o=Object.assign({},appM);
   o.cardSvc=gv(s.card); o.cashSvc=gv(s.cash); o.venmoSvc=gv(s.venmo); o.cpSvc=gv(s.cp); o.prodSold=gv(s.prod);
+  o.nsFee=0; // 整月總額 CSV 已經是 Square 的總數，不再另外加
   o.cardTip=gv(s.ctip); o.cashTip=gv(s.ktip); o.venmoTip=0; o.gdDue=gv(s.gdDue);
   // 禮品卡銷售用系統自己的（iPad 賣的＋手動登記的），Square 匯出裡沒有
   o.rev=o.cardSvc+o.cashSvc+o.venmoSvc+o.cpSvc+o.prodSold+(appM.gcSold||0);
@@ -4360,7 +4596,7 @@ function _renderYearOverviewNow(){
       var before=had[st][mo]||[], md=_D[st][mo];
       Object.keys(md).forEach(function(d){
         if(before.indexOf(d)>=0)return;
-        var r=md[d]; if(r&&(!r.clients||!r.clients.length)&&!r.note&&!r.sqOther&&!r.sqCash&&!r.sqTip&&!r.sqGC&&!r.sqTotal&&!r.done&&!r.flagged)delete md[d];
+        var r=md[d]; if(r&&(!r.clients||!r.clients.length)&&!(r.noShows||[]).length&&!r.note&&!r.sqOther&&!r.sqCash&&!r.sqTip&&!r.sqGC&&!r.sqTotal&&!r.done&&!r.flagged)delete md[d];
       });
       if(!had[st][mo]&&!Object.keys(md).length)delete _D[st][mo];
     }); });
@@ -4483,7 +4719,7 @@ function renderCalDetail(){
     var gcRedeemed=t.gcAmtUsed||0;
     // 每日總銷售額：跟 Square「Total Collected」同一個算法——禮品卡兌換也先算進來，下面推算當天收入時再扣掉
     // （ClassPass 不經過 Square，所以另外加，並在下面註明）
-    var squareCollected=cardSvc+cardTip+venmoSvc+venmoTip+cashSvc+cashTip+gcSoldTotal+prodSold+gcRedeemed;
+    var squareCollected=(t.nsFee||0)+cardSvc+cardTip+venmoSvc+venmoTip+cashSvc+cashTip+gcSoldTotal+prodSold+gcRedeemed;
     var salesGross=squareCollected+cpSvc;
     var totalFee=allocatedFee||0; // 依兩店當天「Square總額」比例，從「手續費(兩店合計)」分攤過來的金額
     var totalTips=cardTip+venmoTip+cashTip;
@@ -4507,11 +4743,12 @@ function renderCalDetail(){
       +'<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>禮品卡銷售</span><span style="font-weight:600">$'+gcSoldTotal.toFixed(2)+'</span></div>'
       +'<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>禮品卡使用（兌換）</span><span style="font-weight:600">$'+gcRedeemed.toFixed(2)+'</span></div>'
       +'<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>產品銷售</span><span style="font-weight:600">$'+prodSold.toFixed(2)+'</span></div>'
+      +(t.nsFee>0?'<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>No-show 費（Square 扣卡）</span><span style="font-weight:600">$'+t.nsFee.toFixed(2)+'</span></div>':'')
       +'<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>ClassPass</span><span style="font-weight:600">$'+cpSvc.toFixed(2)+'</span></div>'
       +'<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0 0;margin-top:4px;border-top:1.5px solid rgba(0,0,0,.08);font-weight:700"><span>每日總銷售額</span><span>$'+salesGross.toFixed(2)+'</span></div>'
       +(function(){var ip=r2((t.ipadCard||0)+(t.ipadCash||0)+(t.ipadVenmo||0));
          return ip>0?'<div style="font-size:11px;color:var(--faint);padding-top:2px">Square Total Collected 應該是 $'+r2(salesGross-ip).toFixed(2)+'（iPad 賣的禮品卡 $'+ip.toFixed(2)+' 不會在 Square）</div>'
-                    :'<div style="font-size:11px;color:var(--faint);padding-top:2px">＝ Square Total Collected（Square 報表 Other＋Cash＋Gift Card 三欄加總）</div>';})()
+                    :'<div style="font-size:11px;color:var(--faint);padding-top:2px">＝ Square Total Collected（Square 報表 Other＋Cash＋Gift Card'+(t.nsFee>0?'＋Card（No-show）':'')+' 加總）</div>';})()
       +'<div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.1)">'
         +'<div style="font-size:10px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">往下推算「當天收入」</div>'
         +'<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0"><span>每日總銷售額</span><span style="font-weight:600">$'+salesGross.toFixed(2)+'</span></div>'
@@ -4834,6 +5071,11 @@ function detectGdReviewItems(mo, itemsRaw, txnMap){
         var appRelevant=(c.cp?0:svc)+topup+(tipCountsAsCard?tip:0);
         var appIsCash=c.pay==='cash';
         var itemId=store+'_'+d+'_'+(c.clientName||'')+'_'+(c.time||'');
+        if(isMixPay(c)){ // 一半現金一半刷卡：付款方式本來就有兩種，只比總額
+          var mixTot=r2(svc+(tipCountsAsCard?tip:0)), mixD=r2(best.total-mixTot);
+          if(Math.abs(mixD)>3&&Math.abs(best.total-svc-tip)>3)dayItems.push({id:itemId,store:store,clientName:c.clientName,tech:c.tech||'',time:c.time||'',issueType:'金額不符',detail:'記帳（現金＋刷卡）$'+mixTot.toFixed(2)+'，Square $'+best.total.toFixed(2),diffAmt:mixD});
+          return;
+        }
 
         if(appIsCash!==best.isCash){
           dayItems.push({id:itemId,store:store,clientName:c.clientName,tech:c.tech||'',time:c.time||'',
@@ -4855,14 +5097,16 @@ function detectGdReviewItems(mo, itemsRaw, txnMap){
           }
         }
       });
+      var nsLeft=(dayData.noShows||[]).map(function(n){return gv(n.amt);});
       realRows.forEach(function(r){
+        if(r.isNoShow&&!r.used){var nk=nsLeft.findIndex(function(a){return Math.abs(a-r.total)<0.01;});if(nk>=0){nsLeft.splice(nk,1);r.used=true;}} // 已經記在 No-show 欄
         if(!r.used&&!r.isCash){
           var relevant=r.isCP?r.tip:r.total;
           if(relevant>3){
             var itemId2=store+'_'+d+'_found_'+(r.name||'')+'_'+(r.time||'');
             if(r.isNoShow){
               dayItems.push({id:itemId2,store:store,clientName:r.name||'(未知)',tech:'?',time:r.time||'',
-                issueType:'No-show費用未記錄',detail:'Square真實金額 $'+r.total.toFixed(2)+'（'+(r.noShowNames||[]).join('、')+'），這筆是No-show/取消費用，沒有真的服務客人所以記帳容易漏掉，補一筆進「每日記帳」（付款方式選刷卡、服務項目可以寫No-show）就會反映進營業額',
+                issueType:'No-show費用未記錄',detail:'Square真實金額 $'+r.total.toFixed(2)+'（'+(r.noShowNames||[]).join('、')+'），這筆是No-show/取消費用，沒有真的服務客人所以記帳容易漏掉，到「每日記帳」那天按「＋ No-show 費」補一筆，就會反映進營業額',
                 diffAmt:Math.round(relevant*100)/100});
             } else {
               dayItems.push({id:itemId2,store:store,clientName:r.name||'(未知)',tech:'?',time:r.time||'',
@@ -5137,15 +5381,14 @@ function buildGDTable(){
   noteEl.style.cssText='padding:8px 14px;background:var(--gold-bg);border-bottom:1px solid #EEE0BB;font-size:11px;color:var(--gold)';
   noteEl.innerHTML=hasCsvCalc
     ? '✓ GD應收以匯入中心逐筆記帳資料為準。已上傳的 Square CSV 精算結果僅作交叉核對，若某天差異較大會標示 ⚠ 提醒你檢查'
-    : '💡 GD應收以匯入中心逐筆記帳資料自動計算。點右上角可上傳 Square CSV 做額外交叉核對<br>'
-    + '⚠ <b>手動填「Payout」時要注意日期是「隔一天」的</b>：Square/GoDaddy 撥款清單上寫的日期，是撥款「入帳」的那天，通常對應的是「前一個營業日」的錢，不是當天的（例如撥款清單寫 9/2，裡面的錢其實是 9/1 做的生意）。填的時候要往前推一天，不要直接照撥款清單上的日期填在同一天的格子裡。<br>'
-    + '💡 如果覺得每天手動核對日期很容易搞混，建議直接上傳 Square 的 Payout Payments CSV（或 PDF），系統會直接讀每一筆交易本身的日期，不用自己推算，比較不會出錯。';
+    : '💡 <b>日期怎麼對：</b>每一列都是「客人刷卡那天」。Square、每日記帳、GoDaddy 明細都看同一天；只有撥款清單是隔天入帳，所以 12/01 的生意要看撥款清單的 12/02。<br>'
+    + '💡 <b>金額怎麼對：</b>GoDaddy 實收（還沒扣手續費）－手續費＝隔天撥款清單上的金額。';
   tbl.appendChild(noteEl);
 
   // 表頭
   var hdr=document.createElement('div');
   hdr.style.cssText='display:grid;grid-template-columns:80px 1fr 1fr 1fr 90px;align-items:center;gap:8px;padding:7px 14px;background:var(--bg);border-bottom:1.5px solid var(--border);font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--sub);font-weight:600';
-  hdr.innerHTML='<span>日期</span><span style="color:var(--ok)">Square（兩店合計）<br><span style="text-transform:none;font-weight:400;font-size:9px">報表付款方式的 Other／Cash，含小費</span></span><span style="color:#1656A0">每日記帳算出來應該是<br><span style="text-transform:none;font-weight:400;font-size:9px">Square 三欄＋GoDaddy</span></span><span>GoDaddy實收<br><span style="text-transform:none;font-weight:400;font-size:9px">（填「隔天」撥款清單金額，未扣手續費）</span></span><span style="text-align:center">差異</span>';
+  hdr.innerHTML='<span>日期</span><span style="color:var(--ok)">Square（兩店合計）<br><span style="text-transform:none;font-weight:400;font-size:9px">報表付款方式的 Other／Cash，含小費</span></span><span style="color:#1656A0">每日記帳算出來應該是<br><span style="text-transform:none;font-weight:400;font-size:9px">Square 三欄＋GoDaddy</span></span><span>GoDaddy實收<br><span style="text-transform:none;font-weight:400;font-size:9px">（當天客人刷卡總額，還沒扣手續費）</span></span><span style="text-align:center">差異</span>';
   tbl.appendChild(hdr);
 
   var totalDue=0,totalAct=0,monthHasDiff=false;
@@ -5167,7 +5410,8 @@ function buildGDTable(){
     var expGD=r2(mvT.gdDue+srT.gdDue);
     var expCP=r2(mvT.cpSvc+srT.cpSvc);
     var expIpad=r2(mvT.ipadCard+srT.ipadCard);
-    var expVenmo=r2(expOther-expGCUsed-expGD-expCP+expIpad);
+    var expNsO=r2(mvT.nsOther+srT.nsOther), expNs=r2(mvT.nsFee+srT.nsFee), expNsC=r2(expNs-expNsO);
+    var expVenmo=r2(expOther-expGCUsed-expGD-expCP-expNsO+expIpad);
 
     var sqR=sqReconDay(d);
     var hasSqCard=sqR.card!==''&&sqR.card!==undefined, hasSqCash=sqR.cash!==''&&sqR.cash!==undefined;
@@ -5197,7 +5441,11 @@ function buildGDTable(){
 
     // 自動判讀差異原因
     var hint='';
-    if(bad(dOther)&&expGCUsed>0&&Math.abs(dOther+expGCUsed)<0.01){
+    if(bad(dOther)&&expNsC>0&&Math.abs(dOther-expNsC)<0.01){
+      hint='Square Other 剛好多了 No-show 費 $'+expNsC.toFixed(2)+'：到每日記帳那筆 No-show，把「Square 欄位」改成 Other 就對了';
+    } else if(bad(dOther)&&expNsO>0&&Math.abs(dOther+expNsO)<0.01){
+      hint='Square Other 剛好少了 No-show 費 $'+expNsO.toFixed(2)+'：到每日記帳那筆 No-show，把「Square 欄位」改成 Card 就對了';
+    } else if(bad(dOther)&&expGCUsed>0&&Math.abs(dOther+expGCUsed)<0.01){
       hint='Square Other 剛好少了禮品卡兌換 $'+expGCUsed.toFixed(2)+'：這天禮品卡在 Square 是用「Gift Card」結帳而不是 Other，把 Square 的 Gift Card 金額加進 Other 就對了';
     } else if(bad(dOther)&&dCash!==null&&Math.abs(dOther+dCash)<0.01){
       hint='總額是對的，只是有 $'+Math.abs(dOther).toFixed(2)+(dOther>0?' 每日記帳是現金、Square 記成刷卡':' 每日記帳是刷卡、Square 記成現金')+'（通常是小費）';
@@ -5208,7 +5456,7 @@ function buildGDTable(){
     var diffTxt=function(x){return x===null?'':'<span style="font-size:10px;color:'+(Math.abs(x)<0.01?'var(--ok)':'var(--warn)')+';font-weight:600">'+(Math.abs(x)<0.01?'✓':sgnMoney(x))+'</span>';};
     var payoutLookupDate=new Date(y,m,d+1);
     var payoutLookupLabel=String(payoutLookupDate.getMonth()+1).padStart(2,'0')+'/'+String(payoutLookupDate.getDate()).padStart(2,'0');
-    var hasBook=expOther>0||expCash>0||expGCUsed>0;
+    var hasBook=expOther>0||expCash>0||expGCUsed>0||expNs>0;
 
     // ── 已經對好（綠色）的日子：縮成一行，點一下再打開 ──
     var isDone=(actVal!==null)&&!warn;
@@ -5221,7 +5469,7 @@ function buildGDTable(){
       crow.innerHTML='<span style="font-weight:600;min-width:44px">'+String(m+1).padStart(2,'0')+'/'+String(d).padStart(2,'0')+'</span>'
         +'<span style="font-size:10px;color:'+(isWk?'var(--warn)':'var(--sub)')+';min-width:14px">'+DAYS[dt2.getDay()]+'</span>'
         +'<span style="color:var(--ok);font-weight:700">'+st2+'</span>'
-        +'<span style="color:var(--sub)">GoDaddy 實收 <b style="color:var(--text)">'+$f(actVal)+'</b>'+(feeNum>0?'　手續費 '+$f(feeNum):'')+'</span>'
+        +'<span style="color:var(--sub)">GoDaddy 實收 <b style="color:var(--text)">'+$f(actVal)+'</b>'+(feeNum>0?'　手續費 '+$f(feeNum)+'　→　'+payoutLookupLabel+' 入帳 '+$f(actAfterFee):'')+'</span>'
         +(hasDiff?'<span style="color:var(--faint);font-size:11px">（差額：'+[bad(dOther)?'Other '+sgnMoney(dOther):'',bad(dCash)?'Cash '+sgnMoney(dCash):'',bad(dGD)?'GD '+sgnMoney(dGD):''].filter(Boolean).join('、')+'）</span>':'')
         +'<span style="margin-left:auto;color:var(--ok);font-size:11px">▸ 點開</span>';
       tbl.appendChild(crow);
@@ -5240,19 +5488,19 @@ function buildGDTable(){
       '<div style="font-size:11px;color:var(--sub);line-height:1.6">'+
         (hasBook?
           'Other <b style="color:#1656A0">$'+expOther.toFixed(2)+'</b>'+
-            ((expVenmo>0.004||expCP>0.004||expGCUsed>0.004||expIpad>0.004)?'<br><span style="font-size:9.5px;color:var(--faint)">＝刷卡 $'+expGD.toFixed(2)+(expVenmo>0.004?'＋Venmo $'+expVenmo.toFixed(2):'')+(expCP>0.004?'＋ClassPass $'+expCP.toFixed(2):'')+(expGCUsed>0.004?'＋禮品卡兌換 $'+expGCUsed.toFixed(2):'')+(expIpad>0.004?'－iPad賣卡 $'+expIpad.toFixed(2)+'（不在 Square）':'')+'</span>':'')+'<br>'+
+            ((expVenmo>0.004||expCP>0.004||expGCUsed>0.004||expIpad>0.004||expNsO>0.004)?'<br><span style="font-size:9.5px;color:var(--faint)">＝刷卡 $'+expGD.toFixed(2)+(expVenmo>0.004?'＋Venmo $'+expVenmo.toFixed(2):'')+(expCP>0.004?'＋ClassPass $'+expCP.toFixed(2):'')+(expGCUsed>0.004?'＋禮品卡兌換 $'+expGCUsed.toFixed(2):'')+(expNsO>0.004?'＋No-show $'+expNsO.toFixed(2):'')+(expIpad>0.004?'－iPad賣卡 $'+expIpad.toFixed(2)+'（不在 Square）':'')+'</span>':'')+'<br>'+
           'Cash <b style="color:#1656A0">$'+expCash.toFixed(2)+'</b><br>'+
-          '<span style="color:var(--ok);font-weight:600">GoDaddy 應收 $'+expGD.toFixed(2)+'</span>'
+          '<span style="color:var(--ok);font-weight:600">GoDaddy 應收 $'+expGD.toFixed(2)+'</span>'+(expNsC>0.004?'<br><span style="font-size:10px;color:#A0522D">No-show $'+expNsC.toFixed(2)+'：在 Square 的 Card 欄，不算 Other，也不進 GoDaddy</span>':'')
         :'<span style="color:var(--faint)">—</span>')+
       '</div>'+
       '<div>'+
-      '<input type="text" inputmode="decimal" style="width:120px;border:1px solid '+(bad(dGD)?'var(--warn-bd)':'var(--border)')+';border-radius:5px;padding:5px 8px;font-size:13px;font-family:inherit;text-align:right;outline:none;background:var(--white)" placeholder="填入 Payout" min="0" step="0.01" value="'+(actVal!==null?Math.round(actVal*100)/100:'')+'" onchange="updGD('+d+',this.value)"> '+diffTxt(dGD)+
-      (gdTxnsForDay(d)?'<div style="font-size:9.5px;color:var(--ok);margin-top:2px">✓ 已從貼上的 GoDaddy 明細自動填入（'+gdTxnsForDay(d).length+' 筆）</div>':'<div style="font-size:9.5px;color:var(--faint);margin-top:2px">👉 貼上 GoDaddy 明細會自動填；或去撥款清單找「'+payoutLookupLabel+'」那筆的金額</div>')+
+      '<input type="text" inputmode="decimal" style="width:150px;border:1px solid '+(bad(dGD)?'var(--warn-bd)':'var(--border)')+';border-radius:5px;padding:5px 8px;font-size:13px;font-family:inherit;text-align:right;outline:none;background:var(--white)" placeholder="只打數字，自動加小數點" oninput="gdCents(this,event,true)" value="'+(actVal!==null?actVal.toFixed(2):'')+'" onchange="updGD('+d+',this.value)"> '+diffTxt(dGD)+
+      (gdTxnsForDay(d)?'<div style="font-size:9.5px;color:var(--ok);margin-top:2px">✓ 已從貼上的 GoDaddy 明細自動填入（'+gdTxnsForDay(d).length+' 筆）</div>':'<div style="font-size:9.5px;color:var(--faint);margin-top:2px">👉 貼上 GoDaddy 明細會自動填；或填當天刷卡總額（撥款清單上「'+payoutLookupLabel+'」的金額＋手續費）</div>')+
       '<button onclick="_gdMatchOpen['+d+']=true;buildGDTable();setTimeout(function(){var t=document.getElementById(\'gdpaste-'+d+'\');if(t)t.focus();},50)" style="margin-top:4px;background:#1656A0;border:none;color:#fff;font-size:10.5px;font-weight:700;cursor:pointer;padding:3px 10px;border-radius:6px;font-family:inherit">🔍 貼 GoDaddy 明細比對</button>'+
       '<div style="margin-top:5px;display:flex;align-items:center;gap:5px">'+
         '<span style="font-size:9.5px;color:var(--sub)">－手續費（GoDaddy後台「Payouts by Day」當天Fees）</span>'+
-        '<input type="text" inputmode="decimal" style="width:70px;border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-size:11px;font-family:inherit;text-align:right;outline:none;background:var(--white)" placeholder="$0" min="0" step="0.01" value="'+feeVal+'" onchange="setGDFee('+d+',this.value)">'+
-        (actAfterFee!==null&&feeNum>0?'<span style="font-size:9.5px;color:var(--sub)">＝ 實際入帳 '+$f(actAfterFee)+'</span>':'')+
+        '<input type="text" inputmode="decimal" style="width:70px;border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-size:11px;font-family:inherit;text-align:right;outline:none;background:var(--white)" placeholder="0.00" oninput="gdCents(this,event)" value="'+(feeVal===''||feeVal===null?'':feeNum.toFixed(2))+'" onchange="setGDFee('+d+',this.value)">'+
+        (actAfterFee!==null&&feeNum>0?'<span style="font-size:9.5px;color:var(--sub)">＝ 撥款清單「'+payoutLookupLabel+'」應該看到 <b>'+$f(actAfterFee)+'</b></span>':'')+
       '</div>'+
       '</div>'+
       '<div style="text-align:center;font-size:14px">'+
@@ -6556,7 +6804,7 @@ function renderProductSubRowHtml(d,i,c){
   var rows=matches.map(function(p){
     return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">'
       +'<input type="text" class="ti" placeholder="產品名稱" value="'+(p.name||'').replace(/"/g,'&quot;')+'" oninput="updateProduct('+p.id+',\'name\',this.value)" style="width:140px">'
-      +'<input type="text" inputmode="decimal" class="ti" placeholder="金額" value="'+p.amt+'" oninput="updateProduct('+p.id+',\'amt\',this.value);refreshProductSubRow('+d+','+i+')" style="width:70px">'
+      +'<input type="text" inputmode="decimal" class="ti" placeholder="金額" value="'+p.amt+'" oninput="updateProduct('+p.id+',\'amt\',this.value)" onchange="refreshProductSubRow('+d+','+i+')" style="width:70px">'
       +'<select class="ti" onchange="updateProduct('+p.id+',\'pay\',this.value)" style="width:80px">'
         +['card','cash','venmo'].map(function(pm){return '<option value="'+pm+'"'+(p.pay===pm?' selected':'')+'>'+(pm==='card'?'刷卡':pm==='cash'?'現金':'Venmo')+'</option>';}).join('')
       +'</select>'
@@ -7194,7 +7442,7 @@ function delMember(id){
     var day2=parseInt(mem.purchaseDate.slice(8,10),10);
     var dayObj=_D[mem.store]&&_D[mem.store][mo2]&&_D[mem.store][mo2][day2];
     if(dayObj&&Array.isArray(dayObj.clients)){
-      dayObj.clients=dayObj.clients.filter(function(c){return !(c.isMemberCardSale&&c.memberId===id);});
+      removeDayClients(mem.store,mo2,day2,function(c){return c.isMemberCardSale&&c.memberId===id;});
     }
   }
   _D.members=membersData().filter(function(m){return m.id!==id;});
@@ -7284,7 +7532,7 @@ function undoRedeem(id){
   if(dayObj&&Array.isArray(dayObj.clients)){
     if(r.dayEntryAdded){
       // 這筆是系統自動新增的紀錄（登記兌換時新寫入），整筆移除
-      dayObj.clients=dayObj.clients.filter(function(c){return !(c.isMemberRedeem&&c.memberId===mem.id);});
+      removeDayClients(r.store,r.mo,r.day,function(c){return c.isMemberRedeem&&c.memberId===mem.id;});
     } else {
       // 這筆是標記在原本就存在的客人紀錄上，只拿掉標記，保留這筆客人紀錄本身
       dayObj.clients.forEach(function(c){
@@ -8011,7 +8259,8 @@ function buildTipDayBody(d){
   var savedSplitState=getTipSplitStateDay(mk(),d);
   allClients.forEach(function(cl,i){
     var txnKey=cl.store+'_'+cl.idx; // stable key: store + client index in day
-    if(!tipSplitSel[splitKey][txnKey]){
+    // 每次都用最新資料：手動選過→照存的；剛把人全部取消、還沒選新的→維持空白；其餘照現在的技師（以前會停在第一次打開時的舊技師）
+    if(!(Array.isArray(savedSplitState[txnKey])&&!savedSplitState[txnKey].length&&tipSplitSel[splitKey][txnKey]&&!tipSplitSel[splitKey][txnKey].size)){
       if(savedSplitState[txnKey]&&savedSplitState[txnKey].length){
         tipSplitSel[splitKey][txnKey]=new Set(savedSplitState[txnKey]);
       }else{
@@ -8189,6 +8438,7 @@ function toggleTipTxnStaff(splitKey,txnKey,name){
   saveOnly(); // 同時存本機＋雲端（以前只存本機，換裝置就不見）
   var body=document.getElementById('tip-body-'+d);
   if(body){var sy=window.scrollY;body.innerHTML=buildTipDayBody(d);requestAnimationFrame(function(){window.scrollTo(0,sy);});}
+  renderTipMonthGrid();
 }
 window.toggleTipTxnStaff=toggleTipTxnStaff;
 window.confirmTipTxnSplit=confirmTipTxnSplit;
@@ -10916,7 +11166,8 @@ function exportReconReport(){
     for(var d=1; d<=days; d++){
       var r=sDay(store,d);
       var clients=r.clients||[];
-      if(clients.length===0) continue;
+      var nsL=(r.noShows||[]).filter(function(n){return gv(n.amt)>0;});
+      if(clients.length===0&&!nsL.length) continue;
       hasAny=true;
       var t=calcDay(store,d);
       var dt=new Date(y,m,d);
@@ -10926,6 +11177,7 @@ function exportReconReport(){
         var payLabel=c.pay==='card'?'刷卡':c.pay==='cash'?'現金':c.pay==='venmo'?'Venmo':c.pay==='gc'?'禮品卡':(c.pay||'—');
         if(c.pay==='gc'&&gv(c.topup)>0) payLabel+=' + 補'+((!c.topupPay||c.topupPay==='card')?'刷卡':c.topupPay==='venmo'?'Venmo':'現金')+' $'+gv(c.topup).toFixed(2);
         if(c.cp&&gv(c.cpTopup)>0) payLabel+=' + 加購'+((!c.cpTopupPay||c.cpTopupPay==='card')?'刷卡':c.cpTopupPay==='venmo'?'Venmo':'現金')+' $'+gv(c.cpTopup).toFixed(2);
+        if(isMixPay(c)) payLabel='現金 $'+svcCashOf(c).toFixed(2)+' + 刷卡 $'+r2(svc-svcCashOf(c)).toFixed(2);
         var techName=Array.isArray(c.staff)&&c.staff.length>0?c.staff[0]:(c.tech||'—');
         var tipPayLabel=tip>0?(c.tipPay==='cash'?'現金':c.tipPay==='venmo'?'Venmo':'刷卡'):'—';
         rowsHtml+='<tr>'
@@ -10938,6 +11190,7 @@ function exportReconReport(){
           +'<td style="text-align:right;font-weight:600">$'+(svc+tip).toFixed(2)+'</td>'
           +'</tr>';
       });
+      nsL.forEach(function(n){ rowsHtml+='<tr><td>'+String(n.name||'—').replace(/</g,'&lt;')+'</td><td>—</td><td style="text-align:right">$'+gv(n.amt).toFixed(2)+'</td><td>No-show 費（Square）</td><td style="text-align:right">—</td><td>—</td><td style="text-align:right;font-weight:600">$'+gv(n.amt).toFixed(2)+'</td></tr>'; });
       rowsHtml+='<tr class="day-total"><td colspan="6">當日小計 — 服務收入 $'+t.rev.toFixed(2)+'　|　GoDaddy應收 $'+t.gdDue.toFixed(2)+'</td>'
         +'<td style="text-align:right;font-weight:700">$'+(t.rev+t.cardTip+t.cashTip+t.venmoTip).toFixed(2)+'</td></tr>';
     }
@@ -10984,7 +11237,7 @@ function exportReconReport(){
     +'<div class="sub">'+moLabelZh+'　|　產生時間：'+printedAt+'</div>'
     +'<div class="sec-title">兩店合計月營業額</div>'
     +'<div class="big">$'+totRev.toLocaleString()+'</div>'
-    +'<div class="sub" style="margin:2px 0 10px">刷卡收入 + 現金收入 + Venmo收入 + 禮品卡銷售 + ClassPass + 產品銷售（不含小費，小費另計入小費分配）</div>'
+    +'<div class="sub" style="margin:2px 0 10px">刷卡收入 + 現金收入 + Venmo收入 + 禮品卡銷售 + ClassPass + 產品銷售 + No-show 費（不含小費，小費另計入小費分配）</div>'
     +'<div class="sum-grid">'
       +'<div class="sum-box"><div class="sum-l">刷卡收入</div><div class="sum-v">$'+(mvM.cardSvc+srM.cardSvc).toFixed(2)+'</div></div>'
       +'<div class="sum-box"><div class="sum-l">現金收入</div><div class="sum-v">$'+(mvM.cashSvc+srM.cashSvc).toFixed(2)+'</div></div>'
@@ -10992,6 +11245,7 @@ function exportReconReport(){
       +'<div class="sum-box"><div class="sum-l">禮品卡銷售</div><div class="sum-v">$'+(mvM.gcSold+srM.gcSold).toFixed(2)+'</div></div>'
       +'<div class="sum-box"><div class="sum-l">ClassPass</div><div class="sum-v">$'+(mvM.cpSvc+srM.cpSvc).toFixed(2)+'</div></div>'
       +'<div class="sum-box"><div class="sum-l">產品銷售</div><div class="sum-v">$'+(mvM.prodSold+srM.prodSold).toFixed(2)+'</div></div>'
+      +((mvM.nsFee+srM.nsFee)>0?'<div class="sum-box"><div class="sum-l">No-show 費</div><div class="sum-v">$'+(mvM.nsFee+srM.nsFee).toFixed(2)+'</div></div>':'')
     +'</div>'
     +'<div class="sum-grid">'
       +'<div class="sum-box"><div class="sum-l">刷卡 Tip（不計入營業額）</div><div class="sum-v" style="font-size:13px">$'+(mvM.cardTip+srM.cardTip).toFixed(2)+'</div></div>'
@@ -11103,9 +11357,9 @@ function exportReconReport(){
 
 function renderAll(){
   document.getElementById('mlbl').textContent=cur.toLocaleDateString('zh-TW',{month:'long',year:'numeric'});
+  syncMonthSelects();
   buildDayList();buildGDTable();updateAll();renderGCPage();
-  if(document.getElementById('page-tips')?.classList.contains('on'))renderTipsPage();
-  if(document.getElementById('page-cal')?.classList.contains('on')){_calSelDay=null;renderCalPage();}
+  renderActivePage(); // 目前打開的那一頁一定要跟著更新
 }
 
 // 下載完整備份 JSON（整個 _D 物件，所有月份、所有頁面的資料都在裡面）
@@ -11131,13 +11385,14 @@ function exportCSV(){
     for(let d=1;d<=days;d++){
       const r=sDay(s,d);const t=calcDay(s,d);
       const storeLabel=s==='mv'?'Mill Valley':'San Rafael';
+      (r.noShows||[]).forEach(n=>{if(gv(n.amt)>0)csv+=`${y}-${pad(m+1)}-${pad(d)},${storeLabel},"${String(n.name||'').replace(/"/g,'""')}",,,${gv(n.amt).toFixed(2)},No-show (Square),否,0.00,0.00,,,\n`;});
       if(r.clients.length===0){csv+=`${y}-${pad(m+1)}-${pad(d)},${storeLabel},,,,,,,,,,${t.gdDue.toFixed(2)},${t.rev.toFixed(2)}\n`;continue;}
       r.clients.forEach((c,i)=>{
         const techName=Array.isArray(c.staff)&&c.staff.length>0?c.staff[0]:(c.tech||'');
         const clientName=(c.clientName||'').trim();
         // 姓名/技師裡如果有逗號，用雙引號包起來，避免把CSV欄位拆錯
         const csvSafe=v=>v.indexOf(',')>=0||v.indexOf('"')>=0?'"'+v.replace(/"/g,'""')+'"':v;
-        csv+=`${y}-${pad(m+1)}-${pad(d)},${storeLabel},${csvSafe(clientName)},${c.time||''},${csvSafe(techName)},${gv(c.svc).toFixed(2)},${c.pay},${c.cp?'是':'否'},${resolveGcAmt(c).toFixed(2)},${gv(c.tip).toFixed(2)},${c.tipPay||'card'},${i===0?t.gdDue.toFixed(2):''},${i===0?t.rev.toFixed(2):''}\n`;
+        csv+=`${y}-${pad(m+1)}-${pad(d)},${storeLabel},${csvSafe(clientName)},${c.time||''},${csvSafe(techName)},${gv(c.svc).toFixed(2)},${isMixPay(c)?'cash '+svcCashOf(c).toFixed(2)+' + card '+r2(gv(c.svc)-svcCashOf(c)).toFixed(2):c.pay},${c.cp?'是':'否'},${resolveGcAmt(c).toFixed(2)},${gv(c.tip).toFixed(2)},${c.tipPay||'card'},${i===0?t.gdDue.toFixed(2):''},${i===0?t.rev.toFixed(2):''}\n`;
       });
     }
   });
@@ -12844,7 +13099,7 @@ function cashRevForDate(store, dateStr){
     clients.forEach(function(c){
       if(c.pay==='gc'){ if(c.topupPay==='cash')total+=gv(c.topup); return; }
       if(c.cp){ if(c.cpTopupPay==='cash')total+=gv(c.cpTopup); return; }
-      if(c.pay==='cash')total+=gv(c.svc);
+      total+=svcCashOf(c);
     });
   } else if(day&&day.sqCash){
     total+=gv(day.sqCash); // 沒有客人明細時退回用手動輸入的 Square 現金欄
@@ -13005,7 +13260,7 @@ function cdDupInIds(store){
         var cash=0;
         if(c.pay==='gc'){ if(c.topupPay==='cash')cash+=gv(c.topup); }
         else if(c.cp){ if(c.cpTopupPay==='cash')cash+=gv(c.cpTopup); }
-        else if(c.pay==='cash')cash+=gv(c.svc);
+        else cash+=svcCashOf(c);
         if(cash>0)cands.push({amt:r2(cash),used:false});
       });
     });
@@ -13021,7 +13276,7 @@ function cdDupInIds(store){
       if(hitClient||hitStaff){
         ids[e.id]=true;
         var cl=hitClient&&hitClient.c;
-        info[e.id]=cl?(cl.pay==='cash'?'記帳現金是 $'+gv(cl.svc).toFixed(2)+'，金額不同':(cl.pay==='gc'?'記帳是禮品卡':(cl.cp?'記帳是 ClassPass':'記帳是'+(cl.pay==='venmo'?' Venmo':'刷卡')))):'記帳找不到這筆現金';
+        info[e.id]=cl?((cl.pay==='cash'||isMixPay(cl))?'記帳現金是 $'+svcCashOf(cl).toFixed(2)+'，金額不同':(cl.pay==='gc'?'記帳是禮品卡':(cl.cp?'記帳是 ClassPass':'記帳是'+(cl.pay==='venmo'?' Venmo':'刷卡')))):'記帳找不到這筆現金';
       }
     });
   });
@@ -13055,7 +13310,7 @@ function cdSalesItems(store,date){ // 這天每一筆進保險箱的現金（含
     var cash=0;
     if(c.pay==='gc'){ if(c.topupPay==='cash')cash+=gv(c.topup); }
     else if(c.cp){ if(c.cpTopupPay==='cash')cash+=gv(c.cpTopup); }
-    else if(c.pay==='cash')cash+=gv(c.svc);
+    else cash+=svcCashOf(c);
     if(cash>0)out.push({t:cdHHMM(c.time)||'00:00',amt:r2(cash),label:(c.clientName||'')+(c.tech?'（'+c.tech+'）':'')+(c.pay==='gc'?' 禮品卡補差額':(c.cp?' ClassPass加購':''))});
   });
   ((_D.products&&_D.products[mo])||[]).forEach(function(p){ var b=p.store?(p.store===store):(store==='mv'); if(b&&p.date===date&&p.pay==='cash'&&gv(p.amt)>0)out.push({t:'00:00',amt:r2(gv(p.amt)),label:'產品 '+(p.name||'')}); });
@@ -13173,7 +13428,7 @@ function cdPeriodAmounts(store,fromDate,toDate){
       var cash=0;
       if(c.pay==='gc'){ if(c.topupPay==='cash')cash+=gv(c.topup); }
       else if(c.cp){ if(c.cpTopupPay==='cash')cash+=gv(c.cpTopup); }
-      else if(c.pay==='cash')cash+=gv(c.svc);
+      else cash+=svcCashOf(c);
       if(cash>0){A.byTech[tech]=(A.byTech[tech]||0)+cash;A.cashTotal+=cash;}
     });
     ((_D.products&&_D.products[mo])||[]).forEach(function(p){ var b=p.store?(p.store===store):(store==='mv'); if(b&&p.date===day&&p.pay==='cash')A.prodCash+=gv(p.amt); });
@@ -14740,6 +14995,15 @@ function impApplyPlan(plan, dryRun){
     if(mode==='skip')return;
     var day=_D[g.store]&&_D[g.store][g.mo]&&_D[g.store][g.mo][g.day];
     if(day&&day.done===true){st.locked++;return;} // 每日記帳已經打勾（對帳完成）的日子，完全不動
+    // Square 的 No-show 費放到當天的 No-show 欄，不當成客人（不然會算進技師業績和 GoDaddy 應收）。
+    // 以前手動當成客人記過的（同名同金額）照舊留在客人列，避免算兩次
+    var nsNew=[];
+    g.entries=g.entries.filter(function(e){
+      if(!/no.?show|no.?call|late cancel|cancellation fee|取消費|爽約/i.test(e.desc||''))return true;
+      var en=impNormName(e.customer);
+      if(((day&&day.clients)||[]).some(function(c){return Math.abs(gv(c.svc)-(e.gross||0))<0.01&&en&&impNormName(c.clientName)===en;}))return true;
+      nsNew.push({name:e.customer||'',amt:e.gross||0,col:'card'}); return false;
+    });
     var hasOld=day&&Array.isArray(day.clients)&&day.clients.some(function(c){return gv(c.svc)||gv(c.tip)||c.clientName;});
     var res;
     if(mode==='fill'){
@@ -14757,6 +15021,14 @@ function impApplyPlan(plan, dryRun){
     if(!_D[g.store][g.mo])_D[g.store][g.mo]={};
     if(!_D[g.store][g.mo][g.day])_D[g.store][g.mo][g.day]={clients:[],sqOther:'',sqCash:'',sqTip:'',sqGC:'',sqTotal:'',note:''};
     _D[g.store][g.mo][g.day].clients=res.clients;
+    if(nsNew.length){
+      var recN=_D[g.store][g.mo][g.day], had=(recN.noShows||[]).slice();
+      nsNew.forEach(function(n){ // 已經登記過的不重複
+        var k=had.findIndex(function(o){return Math.abs(gv(o.amt)-n.amt)<0.01&&(!o.name||!n.name||impNormName(o.name)===impNormName(n.name));});
+        if(k>=0){had.splice(k,1);return;}
+        (recN.noShows=recN.noShows||[]).push(n);
+      });
+    }
     // 小費分配是用「第幾位客人」記的，位置變了要跟著搬
     var ts=_D.tipSplitState&&_D.tipSplitState[g.mo]&&_D.tipSplitState[g.mo][g.day];
     if(ts&&(mode==='over'||mode==='sync')){
@@ -15071,23 +15343,6 @@ setTimeout(async function() {
 
 function ldgSave() { localStorage.setItem('chic_ldg', JSON.stringify(ldgData)); ldgCloudSave(); }
 function bnkSave() { localStorage.setItem('chic_bnk', JSON.stringify(bnkData)); ldgCloudSave(); }
-
-// changeMonth: update ledger/bank if visible
-const _origChangeMonth = changeMonth;
-changeMonth = function(d) {
-  _origChangeMonth(d);
-  // Force CD month selector to follow the new month before re-rendering
-  var cdSel = document.getElementById('cd-month-sel');
-  if (cdSel) cdSel.value = mk();
-  if (document.getElementById('page-ledger')?.classList.contains('on')) renderLdgPage();
-  if (document.getElementById('page-bankr')?.classList.contains('on')) renderBnkPage();
-  if (document.getElementById('page-att')?.classList.contains('on')) renderAttPage();
-  if (document.getElementById('page-cd')?.classList.contains('on')) renderCDPage();
-  if (document.getElementById('page-products')?.classList.contains('on')) renderProductsPage();
-  if (document.getElementById('page-payroll')?.classList.contains('on')) renderPayrollPage();
-  if (document.getElementById('page-reviews')?.classList.contains('on')) renderReviewsPage();
-  if (document.getElementById('page-report')?.classList.contains('on')) renderReportPage();
-};
 
 // ── 收支記帳 ──
 function ldgSetType(t) {
@@ -15549,8 +15804,9 @@ async function ldgImportFromBilling(btn) {
 // ══ LUCY & LUTER PAYROLL ═════════════════════════════════════════
 var prAdjId = 0;
 
-function prRebuildFromDaily(mo) {
-  if (!mo) mo = mk();
+// Lucy & Luter 薪資：永遠照「每日記帳」現在的內容算，不用再按重建。
+// 每日記帳那天完全沒有客人紀錄的（例如以前只匯入薪資的日子），才用以前存的數字
+function prLiveRows(mo) {
   var byDate = {};
   ['mv','sr'].forEach(function(store){
     var storeData = (_D[store]||{})[mo]||{};
@@ -15578,24 +15834,32 @@ function prRebuildFromDaily(mo) {
       luter_net:Math.round(v.luter_net*100)/100,
       luter_tip:Math.round(v.luter_tip*100)/100};
   });
+  var live={}; newRows.forEach(function(r){live[r.date]=r;});
+  var ex=(_D.payroll&&_D.payroll[mo])||{data:[],adjustments:[]}, summary=monthSummaryFor(mo);
+  (ex.data||[]).forEach(function(r){
+    var d=parseInt(r.date.slice(8,10),10);
+    var booked=['mv','sr'].some(function(st){var x=_D[st]&&_D[st][mo]&&_D[st][mo][d];return x&&(x.clients||[]).some(function(c){return gv(c.svc)||gv(c.tip);});});
+    if(summary||!booked)live[r.date]=r; // 每日記帳不完整的月份（有上傳整月總額 CSV）照舊
+    else if(!live[r.date]&&(ex.adjustments||[]).some(function(a){return a.date===r.date;}))live[r.date]={date:r.date,lucy_net:0,lucy_tip:0,luter_net:0,luter_tip:0};
+  });
+  return Object.keys(live).sort().map(function(k){return live[k];});
+}
+function prRebuildFromDaily(mo) {
+  if (!mo) mo = mk();
+  var rows=prLiveRows(mo);
   if(!_D.payroll)_D.payroll={};
   var existing=_D.payroll[mo]||{data:[],adjustments:[]};
-  // Merge: rebuild overwrites all dates
-  var existingMap={};
-  (existing.data||[]).forEach(function(r){ existingMap[r.date]=r; });
-  newRows.forEach(function(r){ existingMap[r.date]=r; });
-  existing.data=Object.keys(existingMap).sort().map(function(d){ return existingMap[d]; });
-  _D.payroll[mo]=existing;
+  existing.data=rows; _D.payroll[mo]=existing;
   prSave(mo);
   renderPayrollPage();
-  alert('✓ 已從每日記帳重建 '+newRows.length+' 天的薪資資料！');
+  alert('✓ 已從每日記帳重建 '+rows.length+' 天的薪資資料！');
 }
 window.prRebuildFromDaily=prRebuildFromDaily;
 
 function prGetMonthData(mo) {
   if (!_D.payroll) _D.payroll = {};
   if (!mo) mo = mk();
-  return _D.payroll[mo] || { data: [], adjustments: [] };
+  return { data: prLiveRows(mo), adjustments: (_D.payroll[mo]&&_D.payroll[mo].adjustments)||[] };
 }
 
 function prSave(mo) {
@@ -15663,8 +15927,10 @@ function renderPayrollPage() {
 
   var adjSel=document.getElementById('pr-adj-date');
   if(adjSel){
+    var keepAdj=adjSel.value;
     adjSel.innerHTML='<option value="">選日期</option>';
     DATA.forEach(function(r){var o=document.createElement('option');o.value=r.date;o.textContent=r.date.slice(5);adjSel.appendChild(o);});
+    if(keepAdj&&DATA.some(function(r){return r.date===keepAdj;}))adjSel.value=keepAdj;
   }
 
   var adjList=document.getElementById('pr-adj-list');
