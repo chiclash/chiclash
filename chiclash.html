@@ -540,7 +540,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <div class="s-sec">每日記帳</div>
   <button class="ni" id="ni-mv" onclick="showPage('mv');switchStore('mv')"><span class="ni-ic">📍</span>Mill Valley</button>
   <button class="ni" id="ni-sr" onclick="showPage('mv');switchStore('sr')"><span class="ni-ic">📍</span>San Rafael</button>
-  <div class="s-bot"><div id="sync-status" style="font-size:10px;text-align:center;margin-bottom:6px;transition:opacity 1s;color:#7A746C">正在連線…</div><button class="exp-btn" onclick="exportCSV()" title="下載本月每日記帳完整資料（含姓名/技師），可直接拿去跟Square真實交易比對">↓ 下載本月完整記帳 CSV</button><button class="exp-btn" onclick="exportFullBackupJSON()" style="margin-top:6px" title="下載完整的資料庫備份（所有月份、所有頁面的資料），可以拿去給人核對或做完整還原用">↓ 下載完整備份 JSON</button></div>
+  <div class="s-bot"><div id="sync-status" style="font-size:10px;text-align:center;margin-bottom:6px;transition:opacity 1s;color:#7A746C">正在連線…</div><button class="cloud-bk-btn" onclick="cloudBackupNow()" style="width:100%;margin-bottom:6px;padding:9px 14px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">✅ 對好了，上傳並備份</button><button class="exp-btn" onclick="exportCSV()" title="下載本月每日記帳完整資料（含姓名/技師），可直接拿去跟Square真實交易比對">↓ 下載本月完整記帳 CSV</button><button class="exp-btn" onclick="exportFullBackupJSON()" style="margin-top:6px" title="下載完整的資料庫備份（所有月份、所有頁面的資料），可以拿去給人核對或做完整還原用">↓ 下載完整備份 JSON</button></div>
 </div>
 
 <div class="main">
@@ -890,6 +890,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <div class="pg-hd" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
     <div><div class="pg-title">GoDaddy 對帳</div><div class="pg-sub" id="gd-sub"></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="cloud-bk-btn" onclick="cloudBackupNow()" style="padding:9px 14px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">✅ 對好了，上傳並備份</button>
       <button onclick="document.getElementById('gd-sq-upload-area').style.display=document.getElementById('gd-sq-upload-area').style.display==='none'?'block':'none'" style="padding:8px 16px;background:var(--mv);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">⚡ 上傳 Square CSV 對帳</button>
       <button onclick="document.getElementById('gd-csv-upload-area').style.display=document.getElementById('gd-csv-upload-area').style.display==='none'?'block':'none'" style="padding:8px 16px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">📥 上傳 GoDaddy CSV</button>
     </div>
@@ -1708,9 +1709,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <details id="backup-box" style="background:#FEF9EE;border:1.5px solid #F0D9A0;border-radius:10px;padding:8px 14px;margin-bottom:12px">
     <summary style="font-size:12.5px;font-weight:700;color:#8A5F1A;cursor:pointer;padding:2px 0">🕐 資料備份 <span id="backup-summary" style="font-weight:400;color:var(--sub);font-size:11px">　點開可以還原</span></summary>
     <div style="padding-top:8px">
+      <div style="font-size:12px;font-weight:700;color:#8A5F1A">☁ 雲端備份（最近 15 份，每台裝置都看得到）</div>
+      <div id="cloud-backup-list" style="font-size:12px;color:var(--sub);margin:4px 0 14px">讀取中…</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-        <div style="font-size:11px;color:#8A5F1A">匯入前的自動備份紀錄（保留最近 10 份，存在這台裝置的瀏覽器），隨時可以還原</div>
-        <button onclick="renderBackupList()" style="padding:5px 12px;background:var(--white);border:1px solid #E8DFC0;border-radius:6px;font-size:11px;color:#8A5F1A;cursor:pointer;font-family:inherit">🔄 重新整理</button>
+        <div style="font-size:11px;color:#8A5F1A">匯入前的自動備份紀錄（保留最近 30 份，存在這台裝置的瀏覽器），隨時可以還原</div>
+        <button onclick="renderBackupList();window.renderCloudBackups&&renderCloudBackups()" style="padding:5px 12px;background:var(--white);border:1px solid #E8DFC0;border-radius:6px;font-size:11px;color:#8A5F1A;cursor:pointer;font-family:inherit">🔄 重新整理</button>
       </div>
       <div id="backup-list-wrap" style="font-size:12px;color:var(--sub)">尚無備份紀錄（第一次使用「一鍵全部寫入」或「覆蓋寫入」時會自動建立）</div>
     </div>
@@ -2018,7 +2021,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 <!-- ══ Firebase 雲端同步 ══ -->
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-  import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, getDocs, query, where, updateDoc, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+  import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, getDocs, query, where, updateDoc, addDoc, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
   const firebaseConfig = {
     apiKey: "AIzaSyCbiJE0WiBy9oOPp0Vh0AdsEOcPjyNsVwk",
@@ -2105,29 +2108,143 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     main._savedAt = data._savedAt || main._savedAt || 0;
     return unpackCloud(main, out);
   }
-  async function writeCloud(D){
-    const pk = packForCloud(D), idx = {}, jobs = [];
-    Object.keys(pk.shards).forEach(function(id){
-      const j = pk.shards[id], h = strHash(j); idx[id] = h;
-      const c = window._shardCache[id];
-      if (c && c.h === h) return; // 這個月沒改，不用上傳
-      if (j.length > 900000) console.warn('雲端：'+id+' 快超過 1MB 上限');
-      jobs.push(setDoc(doc(db, 'chic lash', id), { v: j }).then(function(){ window._shardCache[id] = { h: h, json: j }; }));
+  // ── 雲端同步（2026-12-30 重寫）──
+  // 以前：每次存檔都把「這台裝置手上的整份資料」蓋上雲端。放著沒關的舊頁面只要自動存一次檔（例如員工打卡），
+  //       就會把別台剛對好的帳整個月蓋回舊的。
+  // 現在：記住「上次跟雲端一致時的樣子」(_base)，存檔時先讀雲端最新版，只把這台真正改過的地方放進去；
+  //       讀＋寫在同一個 transaction 裡，中間有別台存檔會自動重來，不會互相蓋掉。
+  let _base = null, _baseKey = '';
+  const clone = function(x){ return JSON.parse(JSON.stringify(x)); };
+  const isObj = function(x){ return !!x && typeof x==='object' && !Array.isArray(x); };
+  const verKey = function(raw){ return (raw._rev||'old')+':'+(raw._savedAt||0); };
+  function strip(D){ const o=Object.assign({},D); delete o._savedAt; delete o._baseKey; return o; }
+  // 空白：畫面一打開就會自動產生的空格子（{act:''} 之類），不能當成「使用者把它改成空白」
+  function blank(x){
+    if(x===undefined||x===null||x===''||x===false) return true;
+    if(Array.isArray(x)) return x.length===0;
+    if(typeof x==='object') return Object.keys(x).every(function(k){ return blank(x[k]); });
+    return false;
+  }
+  function same(a,b){
+    if(a===b) return true;
+    const ba=blank(a), bb=blank(b); if(ba||bb) return ba&&bb;
+    if(Array.isArray(a)&&Array.isArray(b)) return a.length===b.length&&a.every(function(x,i){ return same(x,b[i]); });
+    if(isObj(a)&&isObj(b)) return Object.keys(Object.assign({},a,b)).every(function(k){ return same(a[k],b[k]); });
+    return false;
+  }
+  function sameItem(a,b){ // 清單裡的兩筆是不是同一筆
+    if(!isObj(a)||!isObj(b)) return false;
+    if(a.id!==undefined||b.id!==undefined) return a.id===b.id;
+    return ['clientName','name','date','time','f'].every(function(k){ return same(a[k],b[k]); });
+  }
+  function mergeList(b,l,r){
+    b=Array.isArray(b)?b:[];
+    const n=b.length;
+    if(l.length>=n&&r.length>=n&&b.every(function(x,i){ return same(l[i],x)||same(r[i],x)||same(l[i],r[i])||(sameItem(l[i],x)&&sameItem(r[i],x)); })){
+      const out=b.map(function(x,i){ return merge3(x,l[i],r[i],false); }), extra=l.slice(n);
+      r.slice(n).forEach(function(x){ if(!l.some(function(y){ return same(x,y)||(isObj(x)&&isObj(y)&&x.id!==undefined&&x.id===y.id); })) extra.push(x); });
+      return out.concat(extra);
+    }
+    const has=function(arr,x){ return arr.some(function(y){ return same(x,y); }); };
+    const keep=l.filter(function(x){ return !has(b,x)||has(r,x); }); // 別台刪掉、這台沒改過的 → 拿掉
+    r.forEach(function(x){ if(!has(b,x)&&!has(l,x)&&!keep.some(function(y){ return isObj(x)&&isObj(y)&&x.id!==undefined&&x.id===y.id; })) keep.push(x); });
+    return keep;
+  }
+  // 三方合併：b＝上次一致時、l＝這台、r＝雲端。只有一邊改過就用那一邊；同一格兩邊都改，用這台的。
+  // guard：雲端這份是「還沒更新的舊版頁面」寫的 → 它變空白的格子不採用，保留這台的
+  function merge3(b,l,r,guard){
+    if(same(l,r)) return l===undefined?r:l;
+    if(blank(b)){ if(blank(l)) return r; if(blank(r)) return l; }
+    if(guard&&blank(r)&&!blank(l)) return l;
+    if(isObj(l)&&isObj(r)){
+      const o={}, bb=isObj(b)?b:{};
+      Object.keys(Object.assign({},r,l)).forEach(function(k){ const v=merge3(bb[k],l[k],r[k],guard); if(v!==undefined) o[k]=v; });
+      return o;
+    }
+    if(same(l,b)) return r;
+    if(same(r,b)) return l;
+    if(Array.isArray(l)&&Array.isArray(r)) return mergeList(b,l,r);
+    return l;
+  }
+  // 「上次一致時的樣子」也存在這台裝置，關掉頁面、下次打開還分得出哪些是還沒上傳的修改
+  function baseDB(){ return new Promise(function(res,rej){ const q=indexedDB.open('chiclash_sync',1); q.onupgradeneeded=function(){ q.result.createObjectStore('base',{keyPath:'key'}); }; q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }); }
+  async function putBase(key,obj){
+    const d=await baseDB(); await new Promise(function(res,rej){
+      const tx=d.transaction('base','readwrite'), st=tx.objectStore('base'); st.put({key:key,at:Date.now(),json:JSON.stringify(obj)});
+      const q=st.getAll(); q.onsuccess=function(){ q.result.sort(function(a,b){ return b.at-a.at; }).slice(4).forEach(function(x){ st.delete(x.key); }); };
+      tx.oncomplete=res; tx.onerror=tx.onabort=function(){ rej(tx.error); };
+    }); d.close();
+  }
+  async function getBase(key){
+    const d=await baseDB(); const r=await new Promise(function(res,rej){ const q=d.transaction('base').objectStore('base').get(key); q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; });
+    d.close(); return r?JSON.parse(r.json):null;
+  }
+  // 正在打字、還沒離開輸入格：先不要換資料重畫，打到一半的字才不會不見
+  function typingEl(){ const a=document.activeElement; return a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|file)$/.test(a.type)&&a.value!==a.defaultValue?a:null; }
+
+  let _firstSync=true, _retryTimer=null, _syncBusy=Promise.resolve(), _cloudTimer=null;
+  async function syncOnce(){
+    const localTs=(window._D&&window._D._savedAt)||0, hadKey=window._D&&window._D._baseKey, local0=strip(clone(window._D||{}));
+    const res=await runTransaction(db, async function(tx){
+      const ref=doc(db,'chic lash','data'), sn=await tx.get(ref), raw=sn.exists()?sn.data():null;
+      let remote=null, merged=local0;
+      if(raw){
+        const key=verKey(raw);
+        remote=(_base&&key===_baseKey)?_base:strip(await readCloud(raw));
+        if(_base) merged=merge3(_base,local0,remote,!raw._rev);
+        else { // 這台第一次用新版（沒有「上次一致」的紀錄）：用時間比較新的那份為主，缺的日子再互補
+          const hasLocal=local0.mv||local0.sr, mine=hasLocal&&!hadKey&&localTs>=(raw._savedAt||0);
+          merged=mine?mergeFullData(local0,remote):mergeFullData(remote,local0);
+          if(!mine&&hasLocal) merged.gc_cards=remote.gc_cards||[];
+        }
+        if(same(merged,remote)) return {state:remote,key:key,ts:raw._savedAt||0};
+      }
+      const ts=Math.max(Date.now(),((raw&&raw._savedAt)||0)+1), rev=Math.random().toString(36).slice(2,10);
+      const pk=packForCloud(Object.assign({},merged,{_savedAt:ts})), idx={}, old=(raw&&raw._shards)||{}, wrote={};
+      Object.keys(pk.shards).forEach(function(id){
+        const j=pk.shards[id], h=strHash(j); idx[id]=h;
+        if(old[id]===h) return; // 這個月沒改，不用上傳
+        if(j.length>900000) console.warn('雲端：'+id+' 快超過 1MB 上限');
+        tx.set(doc(db,'chic lash',id),{v:j}); wrote[id]={h:h,json:j};
+      });
+      if(pk.mainJson.length>900000) console.warn('雲端主檔快超過 1MB 上限：',pk.mainJson.length);
+      tx.set(ref,{_fmt:2,_json:pk.mainJson,_shards:idx,_savedAt:ts,_rev:rev});
+      return {state:merged,key:rev+':'+ts,ts:ts,wrote:wrote};
     });
-    await Promise.all(jobs); // 先存好各月份，再存主檔（主檔記著要讀哪些月份）
-    if (pk.mainJson.length > 900000) console.warn('雲端主檔快超過 1MB 上限：', pk.mainJson.length);
-    await setDoc(doc(db, 'chic lash', 'data'), { _fmt: 2, _json: pk.mainJson, _shards: idx, _savedAt: D._savedAt || 0 });
+    if(res.wrote) Object.assign(window._shardCache,res.wrote);
+    const state=clone(res.state);
+    try{ await putBase(res.key,state); }catch(e){ console.warn('同步紀錄存不進這台裝置：',e); }
+    // 上傳的這一下子如果又打了新的東西，一起留著
+    const now=strip(window._D||{}), next=merge3(local0,now,state,false), changed=!same(next,now);
+    const t=changed&&!_firstSync&&typingEl();
+    if(t){ t.addEventListener('blur',function(){ setTimeout(queueSync,300); },{once:true}); return; } // 離開輸入格後再套用
+    const pending=!same(next,state);
+    if(changed) window._D=clone(next);
+    _base=state; _baseKey=window._syncBaseKey=res.key;
+    window._D._savedAt=res.ts; window._D._baseKey=res.key;
+    try{ localStorage.setItem('rev19',JSON.stringify(window._D)); }catch(e){ console.warn('本機儲存失敗：',e); }
+    const first=_firstSync; _firstSync=false; window._cloudReady=true;
+    if(changed||first){
+      if(typeof window.applyGcPayOverrides==='function') window.applyGcPayOverrides();
+      if(typeof window.migrateIpadSq==='function') window.migrateIpadSq();
+      if(typeof renderAll==='function') renderAll();
+    }
+    setSyncStatus(changed&&!first?'✓ 已同步其他裝置的更新':'✓ 已存到雲端','#1A7A45');
+    if(first&&typeof loadClockMonth==='function'){ const c=new Date(); loadClockMonth(c.getFullYear()+'-'+String(c.getMonth()+1).padStart(2,'0')); }
+    if(pending) window._cloudSave();
+  }
+  function queueSync(){
+    clearTimeout(_retryTimer);
+    _syncBusy=_syncBusy.then(syncOnce).catch(function(e){
+      console.warn('雲端同步失敗，15 秒後自動再試：',e);
+      setSyncStatus('⚠ 還沒存到雲端，會自動再試（本機已保留）','#B83010');
+      const el=document.getElementById('sync-status'); if(el) el.style.opacity='1';
+      clearTimeout(_retryTimer); _retryTimer=setTimeout(queueSync,15000);
+    });
+    return _syncBusy;
   }
   // 給一般存檔用：連續打字時合併成一次上傳（0.6 秒）
-  let _cloudTimer = null, _cloudBusy = Promise.resolve();
-  window._cloudSave = function(){
-    clearTimeout(_cloudTimer);
-    _cloudTimer = setTimeout(function(){
-      _cloudBusy = _cloudBusy.then(function(){ return writeCloud(window._D); })
-        .then(function(){ setSyncStatus('✓ 已存到雲端', '#1A7A45'); })
-        .catch(function(e){ console.warn('Firebase save error:', e); setSyncStatus('⚠ 雲端儲存失敗，本機已保留', '#B83010'); const el=document.getElementById('sync-status'); if(el) el.style.opacity='1'; });
-    }, 600);
-  };
+  window._cloudSave = function(){ clearTimeout(_cloudTimer); _cloudTimer=setTimeout(queueSync,600); };
 
   // ── 逐天/逐筆安全合併：絕對不讓「贏的一方」整包蓋掉另一方已經填寫的每日資料 ──
   // 適用於 mv/sr（每天客人紀錄）跟 gd（每天GoDaddy實收）這種 {月份:{日期:紀錄}} 結構
@@ -2171,7 +2288,15 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     merged.sr = mergeDailyStore(base.sr, other.sr, 'sr');
     merged.gd = mergeDailyStore(base.gd, other.gd, 'gd');
     merged.gc_cards = mergeArrayById(base.gc_cards, other.gc_cards);
-    const safeKeys = ['staffPay','payroll','sqNameMap','tipConfirmed','tipSplitState','reviewSel','reviews','att','penalties','bnkBal','cdManual','tipSchedule','memberItems','members','memberSaleRewards','memberSaleRewardSel','gdDayOk','gdExplain','gdTxns','sqTxns','_ipadSqMigDone','staffLeft','gcPayOverride','monthSummary'];
+    ['gdFeeManual','sqRecon','gdDayOk','gdExplain','gdTxns','sqTxns'].forEach(function(k){ // 對帳資料也逐天互補
+      if(!base[k]||!other[k]) return;
+      merged[k]=Object.assign({},base[k]);
+      Object.keys(other[k]).forEach(function(mo){
+        const m=merged[k][mo]=Object.assign({},base[k][mo]||{});
+        Object.keys(other[k][mo]||{}).forEach(function(d){ if(m[d]===undefined||(!Array.isArray(m[d])&&blank(m[d]))) m[d]=other[k][mo][d]; });
+      });
+    });
+    const safeKeys = ['staffPay','payroll','sqNameMap','tipConfirmed','tipSplitState','reviewSel','reviews','att','penalties','bnkBal','cdManual','tipSchedule','memberItems','members','memberSaleRewards','memberSaleRewardSel','gdDayOk','gdExplain','gdTxns','sqTxns','_ipadSqMigDone','staffLeft','gcPayOverride','monthSummary','sqRecon','gdFeeManual'];
     safeKeys.forEach(function(key){
       if(other[key] !== undefined && base[key] === undefined){
         merged[key] = other[key];
@@ -2180,98 +2305,85 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     return merged;
   }
 
-  try {
-    const snap = await getDoc(doc(db, 'chic lash', 'data'));
-    const local = JSON.parse(localStorage.getItem('rev19') || '{}');
-    const hasLocalData = local.mv || local.sr; // 本機有實際資料
-
-    if (snap.exists()) {
-      const cloudData = await readCloud(snap.data());
-      const cloudTs = cloudData._savedAt || 0;
-      const localTs  = local._savedAt || 0;
-
-      let base, other;
-      if (hasLocalData && localTs >= cloudTs) {
-        // 本機有資料且不比雲端舊 → 本機為主
-        base  = local;
-        other = cloudData;
-        setSyncStatus('⟳ 本機較新，同步中…', '#7A746C');
-      } else if (!hasLocalData) {
-        // 本機沒有資料 → 用雲端
-        base  = cloudData;
-        other = local;
-      } else {
-        // 雲端比較新 → 用雲端
-        base  = cloudData;
-        other = local;
-      }
-
-      const merged = mergeFullData(base, other);
-
-      // 合併完之後才真正把這份（已經保護過每日資料的）版本寫回本機跟雲端，取代掉直接無條件覆蓋的舊寫法
-      window._D = merged;
-      localStorage.setItem('rev19', JSON.stringify(merged));
-      await writeCloud(merged).catch(function(e){console.warn('雲端寫入失敗，本機資料已保留：',e);});
-      if (typeof renderAll === 'function') renderAll();
-      setSyncStatus('✓ 資料已同步', '#1A7A45');
-      window._cloudReady = true; // 雲端資料完整載入了，前台打卡才可以自動寫進出勤記錄
-
-    } else {
-      // 雲端沒有資料 → 上傳本機
-      if (window._D) {
-        await writeCloud(window._D);
-        setSyncStatus('✓ 本機資料已上傳雲端', '#1A7A45');
-      }
-    }
-  } catch(e) {
-    console.warn('Firebase 連線失敗，使用本機資料：', e);
-    setSyncStatus('⚠ 離線模式', '#B83010');
+  // ── 雲端備份：按「對好了，上傳並備份」時存一份完整資料，放在跟平常同步分開的文件（bk_*），舊頁面也蓋不到 ──
+  // 保留最近 15 份，輪流使用 15 個位置；每份切成小塊（一份文件最多 1MB，中文字佔 3 bytes）
+  const BK_MAX=15, BK_CHUNK=300000;
+  const bkRef=function(id){ return doc(db,'chic lash',id); };
+  async function bkList(){ const s=await getDoc(bkRef('bk_index')); return s.exists()?(s.data().list||[]):[]; }
+  async function bkRead(b){
+    const parts=await Promise.all(Array.from({length:b.n},function(_,i){ return getDoc(bkRef('bk_'+b.slot+'_'+i)); }));
+    const j=parts.map(function(s){ return s.exists()&&s.data().at===b.at?s.data().v:''; }).join('');
+    if(strHash(j)!==b.h) throw new Error('備份內容不完整');
+    return j;
   }
+  window.cloudBackupNow=async function(){
+    const btns=document.querySelectorAll('.cloud-bk-btn'), busy=function(on){ btns.forEach(function(x){ x.disabled=on; x.textContent=on?'⏳ 上傳備份中…':'✅ 對好了，上傳並備份'; }); };
+    if(btns[0]&&btns[0].disabled) return;
+    busy(true);
+    const limit=new Promise(function(_,no){ setTimeout(function(){ no(new Error('等太久沒有回應，可能沒有網路')); },60000); });
+    try{
+      const b=await Promise.race([limit,(async function(){
+        clearTimeout(_cloudTimer); await queueSync();
+        // 真的回雲端讀一次，確定上傳成功才往下做
+        const s=await getDoc(bkRef('data'));
+        if(!s.exists()||verKey(s.data())!==_baseKey||!same(strip(window._D),_base)) throw new Error('資料還沒完整上傳到雲端');
+        const j=JSON.stringify(Object.assign(strip(window._D),{_ext:{ldg:ldgData,bnk:bnkData}})), list=await bkList(), at=Date.now();
+        const used=list.map(function(x){ return x.slot; }); let slot=0;
+        while(slot<BK_MAX&&used.indexOf(slot)>=0) slot++;
+        if(slot===BK_MAX) slot=list.slice().sort(function(a,c){ return a.at-c.at; })[0].slot;
+        const n=Math.ceil(j.length/BK_CHUNK), rec={at:at,slot:slot,n:n,h:strHash(j),sum:gdMonthCounts()};
+        for(let i=0;i<n;i++) await setDoc(bkRef('bk_'+slot+'_'+i),{at:at,v:j.slice(i*BK_CHUNK,(i+1)*BK_CHUNK)});
+        await bkRead(rec); // 讀回來核對，一個字都不差才算備份成功
+        await runTransaction(db,async function(tx){
+          const q=await tx.get(bkRef('bk_index')), l=q.exists()?(q.data().list||[]):[];
+          tx.set(bkRef('bk_index'),{list:[rec].concat(l.filter(function(x){ return x.slot!==slot; })).slice(0,BK_MAX)});
+        });
+        return rec;
+      })()]);
+      window.renderCloudBackups();
+      alert('✓ 已上傳並備份好了（'+new Date(b.at).toLocaleString('zh-TW')+'）\n\n'+b.sum+'\n\n要還原的話：匯入中心 → 資料備份 → 雲端備份');
+    }catch(e){
+      console.warn('雲端備份失敗：',e);
+      alert('⚠ 這次沒有備份成功：'+(e&&e.message||e)+'\n\n資料還在這台電腦上。請確認網路後再按一次，看到「✓ 已上傳並備份好了」才算完成。');
+    }finally{ busy(false); }
+  };
+  window.renderCloudBackups=async function(){
+    const w=document.getElementById('cloud-backup-list'); if(!w) return;
+    try{
+      const l=(await bkList()).sort(function(a,b){ return b.at-a.at; });
+      w.innerHTML=l.length?l.map(function(b){ return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #F0E4C0"><div><div style="font-weight:600;color:var(--text)">'+new Date(b.at).toLocaleString('zh-TW')+'</div><div style="font-size:11px;color:var(--sub)">'+escH(b.sum)+'</div></div><button onclick="restoreCloudBackup('+b.at+')" style="margin-left:auto;white-space:nowrap;padding:4px 12px;background:#8A5F1A;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">↩ 還原</button></div>'; }).join('')
+        :'還沒有雲端備份。對好帳後按「✅ 對好了，上傳並備份」。';
+    }catch(e){ w.textContent='讀不到雲端備份，請檢查網路後按「重新整理」。'; }
+  };
+  window.restoreCloudBackup=async function(at){
+    try{
+      const b=(await bkList()).find(function(x){ return x.at===at; }); if(!b){ alert('找不到這份備份'); return; }
+      const D=JSON.parse(await bkRead(b));
+      if(!confirm('要還原到「'+new Date(at).toLocaleString('zh-TW')+'」的雲端備份嗎？\n\n'+b.sum+'\n\n這份備份之後新增或修改的資料會被換掉，所有裝置都會一起還原。\n目前的資料會先存一份在這台電腦，可以再還原回來。')) return;
+      await backupSnapshot('還原雲端備份之前');
+      const ext=D._ext; delete D._ext;
+      if(ext&&!blank(ext.ldg)){ ldgData=ext.ldg; ldgSave(); }
+      if(ext&&!blank(ext.bnk)){ bnkData=ext.bnk; bnkSave(); }
+      window._D=D; saveOnly(); renderAll(); alert('✓ 已還原');
+    }catch(e){ console.warn(e); alert('⚠ 沒有還原，資料沒有變動：'+(e&&e.message||e)); }
+  };
 
-  // 前台打卡：一打開總頁面就開始聽這個月的打卡，有新的就自動寫進出勤記錄
-  if (window._cloudReady && typeof loadClockMonth === 'function') {
-    var _cm = new Date(); loadClockMonth(_cm.getFullYear()+'-'+String(_cm.getMonth()+1).padStart(2,'0'));
-  }
+  // 每天第一次打開，先把這台的資料留一份備份（可以從備份清單還原）
+  try{
+    const today=new Date().toLocaleDateString('en-CA');
+    if(localStorage.getItem('chic_daybk')!==today&&typeof backupSnapshot==='function'){ await backupSnapshot('每天自動備份'); localStorage.setItem('chic_daybk',today); }
+  }catch(e){}
+  try{
+    const k=window._D&&window._D._baseKey;
+    if(k){ _base=await getBase(k); if(_base) _baseKey=window._syncBaseKey=k; }
+  }catch(e){ console.warn('讀不到同步紀錄：',e); }
+  await queueSync();
 
-  // ── 即時監聽：只要雲端資料被「別的裝置/分頁」改掉，就自動同步過來、重新畫面，不用手動重新整理 ──
-  // 用 _savedAt 這個時間戳記分辨「這是不是我自己剛剛存的」，避免自己存一次、又觸發自己重畫一次的無限迴圈。
-  if (window._db) {
-    try {
-      onSnapshot(doc(db, 'chic lash', 'data'), async function(snap){
-        if (!snap.exists()) return;
-        var raw = snap.data();
-        var cloudTs = raw._savedAt || 0;
-        if (cloudTs && cloudTs === window._lastWrittenSavedAt) return;
-        if (cloudTs <= ((window._D && window._D._savedAt) || 0)) return;
-        var cloudData;
-        try { cloudData = await readCloud(raw); } catch(e) { console.warn('讀取雲端月份資料失敗：', e); return; }
-        // 這筆更新如果就是我們自己剛剛寫出去的那一版（時間戳記一樣），不用理它，避免自己觸發自己重畫
-        if (cloudTs && cloudTs === window._lastWrittenSavedAt) return;
-        // 這筆更新如果比我們現在手上的資料還舊或一樣，也不用理它
-        var curTs = (window._D && window._D._savedAt) || 0;
-        if (cloudTs <= curTs) return;
-
-        // 真的是別的裝置/分頁新存的資料 → 用同一套「逐天安全合併」規則合併進來，
-        // 以本機現有的（可能才剛打、還沒被雲端看到的）資料為主，雲端資料補上本機沒有的部分，避免互相蓋掉
-        // 雲端這份比較新（別台裝置剛存的）→ 以雲端為主，本機只補雲端完全沒有的日子/項目；
-        // 以前是反過來「本機為主」，會讓別台裝置的修改看不到，而且這台下次存檔時還會把對方的修改蓋掉。
-        var merged = mergeFullData(cloudData, window._D || {});
-        merged.gc_cards = cloudData.gc_cards || []; // 禮品卡以雲端為準，別台刪掉的卡才不會又被加回來
-        merged._savedAt = cloudTs;
-        window._D = merged;
-        try { localStorage.setItem('rev19', JSON.stringify(merged)); } catch(e2) {}
-        if (typeof window.applyGcPayOverrides === 'function') window.applyGcPayOverrides();
-        if (typeof window.migrateIpadSq === 'function') window.migrateIpadSq();
-        if (typeof renderAll === 'function') renderAll();
-        setSyncStatus('✓ 已同步其他裝置的更新', '#1A7A45');
-        setTimeout(function(){ setSyncStatus('✓ 資料已同步', '#1A7A45'); }, 2500);
-      }, function(err){
-        console.warn('即時監聽失敗（不影響現有功能，只是不會自動收到別的裝置的更新）：', err);
-      });
-    } catch(e) {
-      console.warn('無法啟動即時監聽：', e);
-    }
-  }
+  // 別台裝置一存檔，這裡就同步；從睡眠醒來、切回這一頁、網路恢復時也會先同步
+  onSnapshot(doc(db,'chic lash','data'),function(snap){ if(snap.exists()&&verKey(snap.data())!==_baseKey) queueSync(); },
+    function(err){ console.warn('即時監聽失敗：',err); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) queueSync(); });
+  window.addEventListener('online',queueSync);
 
   setTimeout(()=>{
     const el = document.getElementById('sync-status');
@@ -2342,6 +2454,7 @@ let activeStore='mv';
 const saveOnly=()=>{
   if(window._suppressSave)return; // 匯入中心預覽時不要存檔
   _D._savedAt = Date.now();
+  if(window._syncBaseKey)_D._baseKey=window._syncBaseKey; // 這份資料是從哪一版雲端改出來的
   window._lastWrittenSavedAt = _D._savedAt; // 記錄「這是我自己剛存的版本」，即時監聽看到同樣的時間戳記時會略過，不會自己觸發自己重畫
   try{
     localStorage.setItem('rev19',JSON.stringify(_D));
@@ -2390,12 +2503,12 @@ function backupSnapshot(reason){
   try{
     var at=Date.now(); if(at<=_bkLastAt)at=_bkLastAt+1; _bkLastAt=at;
     var rec={savedAt:at,reason:reason||'',json:JSON.stringify(_D)}; // 先同步拍下快照，之後才改資料
-    return bkPut(rec).then(function(){return bkPrune(10);}).then(function(){ if(typeof renderBackupList==='function')renderBackupList(); })
+    return bkPut(rec).then(function(){return bkPrune(30);}).then(function(){ if(typeof renderBackupList==='function')renderBackupList(); })
       .catch(function(e){ console.warn('備份失敗：',e); alert('⚠ 自動備份失敗（'+(e&&e.message||e)+'），這次的修改還是會照常寫入。'); });
   }catch(e){ console.warn('備份失敗（不影響原本操作）：',e); }
 }
 function listBackups(){
-  return bkAll().then(function(list){ return list.map(function(b){return {index:b.savedAt, time:new Date(b.savedAt).toLocaleString('zh-TW'), reason:b.reason};}); }).catch(function(){return [];});
+  return bkAll().then(function(list){ return list.map(function(b){return {index:b.savedAt, time:new Date(b.savedAt).toLocaleString('zh-TW'), reason:b.reason, sum:(function(){try{return gdMonthCounts(JSON.parse(b.json));}catch(e){return '';}})()};}); }).catch(function(){return [];});
 }
 function restoreBackup(at){
   bkAll().then(function(list){
@@ -2421,6 +2534,14 @@ function restoreBackup(at){
 })();
 window.listBackups=listBackups;
 window.restoreBackup=restoreBackup;
+// 只下載這份備份，不改動任何資料
+function downloadBackup(at){
+  bkAll().then(function(l){ var b=l.find(function(x){return x.savedAt===at;}); if(!b){alert('找不到這份備份');return;}
+    var d=new Date(at), p=function(n){return String(n).padStart(2,'0');}, a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([b.json],{type:'application/json'}));
+    a.download='chiclash-old-'+fmtDate(d)+'-'+p(d.getHours())+p(d.getMinutes())+'.json'; a.click(); });
+}
+window.downloadBackup=downloadBackup;
 const save=()=>{
   saveOnly();
   if(document.getElementById('page-tips')&&document.getElementById('page-tips').classList.contains('on')){
@@ -5376,6 +5497,16 @@ function buildGDTable(){
     }
   })();
 
+  // 貼過 GoDaddy 明細、但實收變空白的日子：可以從明細一鍵補回
+  var lost=gdLostActDays();
+  if(lost.length){
+    var lb=document.createElement('div');
+    lb.style.cssText='padding:12px 16px;background:#FFF8EC;border:2px solid var(--tip);border-radius:8px;margin:10px 14px;font-size:12.5px';
+    lb.innerHTML='<b>有 '+lost.length+' 天貼過 GoDaddy 明細，但「GoDaddy 實收」是空的：</b>'+lost.map(function(x){return (m+1)+'/'+x.d+'（$'+x.sum.toFixed(2)+'）';}).join('、')
+      +'<br><button onclick="gdRefillAct()" style="margin-top:8px;padding:6px 14px;background:var(--tip);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">用明細加總補回這 '+lost.length+' 天</button>';
+    tbl.appendChild(lb);
+  }
+
   // 說明列
   var noteEl=document.createElement('div');
   noteEl.style.cssText='padding:8px 14px;background:var(--gold-bg);border-bottom:1px solid #EEE0BB;font-size:11px;color:var(--gold)';
@@ -5595,6 +5726,24 @@ function buildGDTable(){
   // 更新總覽頁數字
   // gd2 summary elements removed (no longer in HTML)
 }
+// 備份時顯示這個月各填了幾天，一眼看得出有沒有少
+function gdMonthCounts(D){
+  D=D||_D;
+  var mo=mk(), has=function(v){return v!==''&&v!==undefined&&v!==null;}, n=function(k,f){var o=(D[k]&&D[k][mo])||{};return Object.keys(o).filter(function(d){return f(o[d]);}).length;};
+  return mo+'：GoDaddy 實收 '+n('gd',function(x){return x&&has(x.act);})+' 天、手續費 '+n('gdFeeManual',has)+' 天、Square '+n('sqRecon',function(x){return x&&(has(x.card)||has(x.cash));})+' 天、產品 '+((D.products&&D.products[mo])||[]).length+' 筆、出庫 '+(D.stockOut||[]).filter(function(x){return String(x&&x.date||'').slice(0,7)===mo;}).length+' 筆、錢櫃現金 '+(Array.isArray(D.cd)?D.cd:[]).filter(function(x){return String(x&&x.date||'').slice(0,7)===mo;}).length+' 筆';
+}
+function gdLostActDays(){
+  var t=(_D.gdTxns&&_D.gdTxns[mk()])||{}, g=(_D.gd&&_D.gd[mk()])||{};
+  return Object.keys(t).filter(function(d){ var a=g[d]&&g[d].act; return (t[d]||[]).length&&(a===''||a===undefined||a===null); })
+    .map(function(d){ return {d:+d,sum:r2(t[d].reduce(function(s,x){return s+gv(x.amt);},0))}; }).sort(function(a,b){return a.d-b.d;});
+}
+function gdRefillAct(){
+  var l=gdLostActDays(); if(!l.length)return;
+  backupSnapshot('補回 GoDaddy 實收之前');
+  l.forEach(function(x){ gdDay(x.d).act=x.sum; });
+  saveOnly();buildGDTable();updateAll();
+}
+window.gdRefillAct=gdRefillAct;
 function checkGDSuspiciousValues(){
   var mo=mk();
   var y=cur.getFullYear(),m=cur.getMonth();
@@ -13786,6 +13935,7 @@ function renderImportPage() {
   var lbl = document.getElementById('import-month-label');
   if (lbl) lbl.textContent = cur.toLocaleDateString('zh-TW',{year:'numeric',month:'long'});
   renderBackupList();
+  if(window.renderCloudBackups)renderCloudBackups();
 }
 
 function renderBackupList(){
@@ -13801,8 +13951,9 @@ function renderBackupList(){
   wrap.innerHTML=backups.map(function(b){
     return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #F0E4C0">'
       +'<span style="font-weight:600;color:var(--text)">'+b.time+'</span>'
-      +'<span style="color:var(--sub);font-size:11px">'+(b.reason||'')+'</span>'
-      +'<button onclick="restoreBackup('+b.index+')" style="margin-left:auto;padding:4px 12px;background:#8A5F1A;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">↩ 還原這份備份</button>'
+      +'<span style="color:var(--sub);font-size:11px">'+(b.reason||'')+'<br>'+b.sum+'</span>'
+      +'<button onclick="downloadBackup('+b.index+')" style="margin-left:auto;white-space:nowrap;padding:4px 12px;background:var(--white);color:#8A5F1A;border:1px solid #8A5F1A;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">↓ 下載</button>'
+      +'<button onclick="restoreBackup('+b.index+')" style="white-space:nowrap;padding:4px 12px;background:#8A5F1A;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">↩ 還原這份備份</button>'
       +'</div>';
   }).join('');
   });
