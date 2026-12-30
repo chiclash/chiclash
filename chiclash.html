@@ -507,6 +507,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   };
 })();
 </script>
+<div id="lock-bar" role="status" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:900;background:#3A3A3A;color:#fff;padding:9px 16px;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-size:13px">👀 只看模式：這台不會改到任何資料<button onclick="window.unlockEdit&&unlockEdit()" style="padding:6px 14px;background:#fff;color:#222;border:none;border-radius:6px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">🔓 輸入密碼修改</button></div>
 <div class="app">
 <div class="side">
   <div class="s-brand"><div class="s-brand-name">Chic Lash</div><div class="s-brand-sub">營業額記錄</div></div>
@@ -540,7 +541,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <div class="s-sec">每日記帳</div>
   <button class="ni" id="ni-mv" onclick="showPage('mv');switchStore('mv')"><span class="ni-ic">📍</span>Mill Valley</button>
   <button class="ni" id="ni-sr" onclick="showPage('mv');switchStore('sr')"><span class="ni-ic">📍</span>San Rafael</button>
-  <div class="s-bot"><div id="sync-status" style="font-size:10px;text-align:center;margin-bottom:6px;transition:opacity 1s;color:#7A746C">正在連線…</div><button class="cloud-bk-btn" onclick="cloudBackupNow()" style="width:100%;margin-bottom:6px;padding:9px 14px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">✅ 對好了，上傳並備份</button><button class="exp-btn" onclick="exportCSV()" title="下載本月每日記帳完整資料（含姓名/技師），可直接拿去跟Square真實交易比對">↓ 下載本月完整記帳 CSV</button><button class="exp-btn" onclick="exportFullBackupJSON()" style="margin-top:6px" title="下載完整的資料庫備份（所有月份、所有頁面的資料），可以拿去給人核對或做完整還原用">↓ 下載完整備份 JSON</button></div>
+  <div class="s-bot"><div id="sync-status" style="font-size:10px;text-align:center;margin-bottom:6px;transition:opacity 1s;color:#7A746C">正在連線…</div><button class="cloud-bk-btn" onclick="cloudBackupNow()" style="width:100%;margin-bottom:6px;padding:9px 14px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">✅ 對好了，上傳並備份</button><button class="exp-btn" onclick="exportCSV()" title="下載本月每日記帳完整資料（含姓名/技師），可直接拿去跟Square真實交易比對">↓ 下載本月完整記帳 CSV</button><button class="exp-btn" onclick="exportFullBackupJSON()" style="margin-top:6px" title="下載完整的資料庫備份（所有月份、所有頁面的資料），可以拿去給人核對或做完整還原用">↓ 下載完整備份 JSON</button><button class="exp-btn" onclick="window.lockEdit&&lockEdit()" style="margin-top:6px" title="鎖起來之後，這台要再輸入密碼才能修改">🔒 把這台鎖起來（只看）</button></div>
 </div>
 
 <div class="main">
@@ -1791,38 +1792,6 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     </div>
   </div>
 
-  <!-- 補客人名字工具 — 永遠顯示 -->
-  <div style="background:var(--white);border:1.5px solid var(--ok-bd);border-radius:10px;padding:16px;margin-bottom:12px">
-    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ok);margin-bottom:8px">🔍 補填客人名字＋技師名字（不影響其他資料）</div>
-    <div style="font-size:12px;color:var(--sub);margin-bottom:12px">同時上傳兩個 CSV，只補空白欄位，不更動付款方式、小費或對帳標記。</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-      <div id="fill-drop-txn" onclick="document.getElementById('imp-file-names').click()"
-        ondragover="event.preventDefault();this.style.borderColor='var(--ok)'"
-        ondragleave="this.style.borderColor='var(--ok-bd)'"
-        ondrop="event.preventDefault();this.style.borderColor='var(--ok-bd)';window._fillTxnFile=event.dataTransfer.files[0];fillDropUpdate('fill-drop-txn','fill-txn-st',window._fillTxnFile)"
-        style="border:2px dashed var(--ok-bd);border-radius:9px;padding:14px;text-align:center;cursor:pointer;transition:border-color .15s">
-        <div style="font-size:20px;margin-bottom:4px">💳</div>
-        <div style="font-size:12px;font-weight:600">Transactions CSV</div>
-        <div style="font-size:10px;color:var(--sub)">客人名字</div>
-        <div id="fill-txn-st" style="font-size:11px;color:var(--faint);margin-top:4px">拖拉或點擊上傳</div>
-        <input type="file" id="imp-file-names" accept=".csv" style="display:none" onchange="window._fillTxnFile=this.files[0];fillDropUpdate('fill-drop-txn','fill-txn-st',this.files[0])">
-      </div>
-      <div id="fill-drop-items" onclick="document.getElementById('imp-file-items-names').click()"
-        ondragover="event.preventDefault();this.style.borderColor='var(--ok)'"
-        ondragleave="this.style.borderColor='var(--ok-bd)'"
-        ondrop="event.preventDefault();this.style.borderColor='var(--ok-bd)';window._fillItemsFile=event.dataTransfer.files[0];fillDropUpdate('fill-drop-items','fill-items-st',window._fillItemsFile)"
-        style="border:2px dashed var(--ok-bd);border-radius:9px;padding:14px;text-align:center;cursor:pointer;transition:border-color .15s">
-        <div style="font-size:20px;margin-bottom:4px">📋</div>
-        <div style="font-size:12px;font-weight:600">Items CSV</div>
-        <div style="font-size:10px;color:var(--sub)">技師名字</div>
-        <div id="fill-items-st" style="font-size:11px;color:var(--faint);margin-top:4px">拖拉或點擊上傳</div>
-        <input type="file" id="imp-file-items-names" accept=".csv" style="display:none" onchange="window._fillItemsFile=this.files[0];fillDropUpdate('fill-drop-items','fill-items-st',this.files[0])">
-      </div>
-    </div>
-    <button onclick="fillClientNames()" style="padding:8px 16px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">補填名字</button>
-    <div id="fill-names-status" style="margin-top:8px;font-size:12px;color:var(--sub);display:none"></div>
-  </div>
-
   <!-- Step 2: Preview + Actions -->
   <div id="imp-preview" style="display:none">
 
@@ -2074,13 +2043,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     SHARD_KEYS.forEach(function(k){
       const obj = D[k]; if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
       delete main[k];
-      Object.keys(obj).forEach(function(mo){ shards['m_'+k+'_'+mo] = JSON.stringify(obj[mo]); });
+      Object.keys(obj).forEach(function(mo){ shards['n_'+k+'_'+mo] = JSON.stringify(obj[mo]); });
     });
     if (Array.isArray(D.stockOut)) {
       delete main.stockOut;
       const by = {};
       D.stockOut.forEach(function(x){ const mo = String((x&&x.date)||'').slice(0,7) || 'none'; (by[mo]=by[mo]||[]).push(x); });
-      Object.keys(by).forEach(function(mo){ shards['m_stockOut_'+mo] = JSON.stringify(by[mo]); });
+      Object.keys(by).forEach(function(mo){ shards['n_stockOut_'+mo] = JSON.stringify(by[mo]); });
     }
     return { mainJson: JSON.stringify(main), shards: shards };
   }
@@ -2183,24 +2152,110 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   function typingEl(){ const a=document.activeElement; return a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|file)$/.test(a.type)&&a.value!==a.defaultValue?a:null; }
 
   let _firstSync=true, _retryTimer=null, _syncBusy=Promise.resolve(), _cloudTimer=null;
+  // 2026-12-30 起資料改存在新位置（data2、n_*）。還沒更新的舊頁面只認得舊位置（data、m_*），所以不管誰開著舊頁面都蓋不到這裡
+  const MAIN='data2';
+  // ── 修改密碼：每台裝置要輸入一次密碼才能修改；沒輸入的只能看，什麼都不會寫進雲端 ──
+  let _lockHash=null;
+  async function pwHash(p){
+    const s='chiclash|'+p;
+    if(!(window.crypto&&crypto.subtle)) return strHash(s);
+    const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(b)).map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
+  }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function applyLock(){
+    const h=_lockHash||lsGet('chic_lockhash');
+    window._canEdit=!!h&&lsGet('chic_edit')===h;
+    const b=document.getElementById('lock-bar'); if(b) b.style.display=window._canEdit?'none':'flex';
+  }
+  async function loadLock(){
+    const s=await getDoc(doc(db,'chic lash','lock_cfg'));
+    _lockHash=s.exists()?s.data().h:null;
+    if(_lockHash) lsSet('chic_lockhash',_lockHash);
+    applyLock();
+  }
+  function askPw(title,note){
+    return new Promise(function(res){
+      const d=document.createElement('dialog');
+      d.style.cssText='border:none;border-radius:12px;padding:22px;width:min(360px,calc(100vw - 32px));font-family:inherit;color:var(--text)';
+      d.innerHTML='<form method="dialog"><div style="font-size:16px;font-weight:700;margin-bottom:6px"></div><div style="font-size:12.5px;color:var(--sub);line-height:1.6;margin-bottom:12px"></div><input type="password" aria-label="修改密碼" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:7px;font-size:16px;font-family:inherit"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" style="padding:8px 14px;border:1px solid var(--border);background:var(--white);border-radius:7px;cursor:pointer;font-family:inherit">取消</button><button type="submit" style="padding:8px 16px;border:none;background:var(--ok);color:#fff;font-weight:700;border-radius:7px;cursor:pointer;font-family:inherit">確定</button></div></form>';
+      const f=d.firstChild; f.children[0].textContent=title; f.children[1].textContent=note; let v=null;
+      f.onsubmit=function(){ v=f.querySelector('input').value; }; f.querySelector('button[type=button]').onclick=function(){ d.close(); };
+      d.onclose=function(){ d.remove(); res(v); }; document.body.appendChild(d); d.showModal();
+    });
+  }
+  // 回傳 true＝密碼正確，這台可以修改
+  async function requirePw(note){
+    try{ await loadLock(); }catch(e){ alert('連不上雲端，請確認網路後再試一次。'); return false; }
+    if(!_lockHash){
+      const p=await askPw('設定修改密碼','第一次使用，請設定一個密碼（至少 4 個字）。之後要修改資料、上傳備份、還原，都要輸入這個密碼。請不要跟登入密碼一樣。'); if(p===null) return false;
+      if(p.length<4){ alert('密碼至少要 4 個字，請再設定一次。'); return false; }
+      const q=await askPw('再輸入一次','確認剛剛設定的密碼。'); if(q!==p){ if(q!==null) alert('兩次不一樣，請再設定一次。'); return false; }
+      const h=await pwHash(p);
+      const ok=await runTransaction(db,async function(tx){ const r=doc(db,'chic lash','lock_cfg'), s=await tx.get(r); if(s.exists()) return false; tx.set(r,{h:h,at:Date.now()}); return true; });
+      if(!ok){ alert('已經有人先設定密碼了，請輸入那個密碼。'); return false; }
+      _lockHash=h; lsSet('chic_lockhash',h); lsSet('chic_edit',h); applyLock(); return true;
+    }
+    const p=await askPw('輸入修改密碼',note); if(p===null) return false;
+    const h=await pwHash(p);
+    if(h!==_lockHash){ alert('密碼不對。'); return false; }
+    lsSet('chic_edit',h); applyLock(); return true;
+  }
+  window.unlockEdit=async function(){ if(await requirePw('輸入後這台裝置就可以修改資料，之後不用再輸入。')){ await queueSync(); if(typeof renderAll==='function') renderAll(); } };
+  window.lockEdit=async function(){ await queueSync(); try{ localStorage.removeItem('chic_edit'); }catch(e){} applyLock(); };
+  // 只看模式的裝置改了東西：問要不要解鎖；不解鎖就變回雲端的樣子
+  let _lockAsk=false, _lockTimer=null, _lastInput=0;
+  ['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function(){ _lastInput=Date.now(); },true); });
+  window._lockedEdit=function(){
+    clearTimeout(_lockTimer);
+    _lockTimer=setTimeout(async function(){
+      if(_lockAsk) return; _lockAsk=true;
+      try{
+        if(Date.now()-_lastInput<3000&&await requirePw('這台是「只看模式」，剛剛的修改還沒有存。輸入密碼就會存起來；按取消會放棄這次修改。')){ if(typeof saveOnly==='function') saveOnly(); return; }
+        if(_base){ const k=window._D._baseKey, t=window._D._savedAt; window._D=clone(_base); window._D._baseKey=k; window._D._savedAt=t; if(typeof renderAll==='function') renderAll(); }
+      } finally { _lockAsk=false; }
+    },80);
+  };
+
+  // 只看模式：只讀雲端，這台不寫任何東西
+  async function pullOnly(){
+    let s=await getDoc(doc(db,'chic lash',MAIN)); if(!s.exists()) s=await getDoc(doc(db,'chic lash','data'));
+    if(!s.exists()) return;
+    const raw=s.data(), key=verKey(raw), first=_firstSync;
+    if(!first&&key===_baseKey) return;
+    if(_lockAsk) return; // 正在問密碼，剛打的東西先留著
+    const state=strip(await readCloud(raw)); if(window._canEdit) return queueSync();
+    _base=clone(state); _baseKey=window._syncBaseKey=key; _firstSync=false; window._cloudReady=true;
+    window._D=clone(state); window._D._savedAt=raw._savedAt||0; window._D._baseKey=key;
+    try{ await putBase(key,_base); }catch(e){}
+    try{ localStorage.setItem('rev19',JSON.stringify(window._D)); }catch(e){}
+    if(typeof window.applyGcPayOverrides==='function') window.applyGcPayOverrides();
+    if(typeof renderAll==='function') renderAll();
+    setSyncStatus('✓ 已是最新資料（只看）','#1A7A45');
+    if(first&&typeof loadClockMonth==='function'){ const c=new Date(); loadClockMonth(c.getFullYear()+'-'+String(c.getMonth()+1).padStart(2,'0')); }
+  }
   async function syncOnce(){
+    if(!window._canEdit) return pullOnly();
     const localTs=(window._D&&window._D._savedAt)||0, hadKey=window._D&&window._D._baseKey, local0=strip(clone(window._D||{}));
     const res=await runTransaction(db, async function(tx){
-      const ref=doc(db,'chic lash','data'), sn=await tx.get(ref), raw=sn.exists()?sn.data():null;
-      let remote=null, merged=local0;
+      const ref=doc(db,'chic lash',MAIN), sn=await tx.get(ref), moved=sn.exists();
+      let raw=moved?sn.data():null, remote=null, merged=local0;
+      if(!moved){ const o=await getDoc(doc(db,'chic lash','data')); if(o.exists()) raw=o.data(); } // 第一次：從舊位置搬過來
       if(raw){
         const key=verKey(raw);
         remote=(_base&&key===_baseKey)?_base:strip(await readCloud(raw));
-        if(_base) merged=merge3(_base,local0,remote,!raw._rev);
+        if(_base) merged=merge3(_base,local0,remote,false);
+        else if(moved) merged=remote; // 這台沒有同步紀錄（可能放很久的舊資料）→ 完全用雲端的
         else { // 這台第一次用新版（沒有「上次一致」的紀錄）：用時間比較新的那份為主，缺的日子再互補
           const hasLocal=local0.mv||local0.sr, mine=hasLocal&&!hadKey&&localTs>=(raw._savedAt||0);
           merged=mine?mergeFullData(local0,remote):mergeFullData(remote,local0);
           if(!mine&&hasLocal) merged.gc_cards=remote.gc_cards||[];
         }
-        if(same(merged,remote)) return {state:remote,key:key,ts:raw._savedAt||0};
+        if(moved&&same(merged,remote)) return {state:remote,key:key,ts:raw._savedAt||0};
       }
       const ts=Math.max(Date.now(),((raw&&raw._savedAt)||0)+1), rev=Math.random().toString(36).slice(2,10);
-      const pk=packForCloud(Object.assign({},merged,{_savedAt:ts})), idx={}, old=(raw&&raw._shards)||{}, wrote={};
+      const pk=packForCloud(Object.assign({},merged,{_savedAt:ts})), idx={}, old=(moved&&raw._shards)||{}, wrote={};
       Object.keys(pk.shards).forEach(function(id){
         const j=pk.shards[id], h=strHash(j); idx[id]=h;
         if(old[id]===h) return; // 這個月沒改，不用上傳
@@ -2319,13 +2374,14 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   window.cloudBackupNow=async function(){
     const btns=document.querySelectorAll('.cloud-bk-btn'), busy=function(on){ btns.forEach(function(x){ x.disabled=on; x.textContent=on?'⏳ 上傳備份中…':'✅ 對好了，上傳並備份'; }); };
     if(btns[0]&&btns[0].disabled) return;
+    if(!await requirePw('輸入密碼後，會把這台的資料上傳並存一份雲端備份。')) return;
     busy(true);
     const limit=new Promise(function(_,no){ setTimeout(function(){ no(new Error('等太久沒有回應，可能沒有網路')); },60000); });
     try{
       const b=await Promise.race([limit,(async function(){
         clearTimeout(_cloudTimer); await queueSync();
         // 真的回雲端讀一次，確定上傳成功才往下做
-        const s=await getDoc(bkRef('data'));
+        const s=await getDoc(bkRef(MAIN));
         if(!s.exists()||verKey(s.data())!==_baseKey||!same(strip(window._D),_base)) throw new Error('資料還沒完整上傳到雲端');
         const j=JSON.stringify(Object.assign(strip(window._D),{_ext:{ldg:ldgData,bnk:bnkData}})), list=await bkList(), at=Date.now();
         const used=list.map(function(x){ return x.slot; }); let slot=0;
@@ -2356,6 +2412,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     }catch(e){ w.textContent='讀不到雲端備份，請檢查網路後按「重新整理」。'; }
   };
   window.restoreCloudBackup=async function(at){
+    if(!await requirePw('還原會換掉目前的資料，請輸入密碼。')) return;
     try{
       const b=(await bkList()).find(function(x){ return x.at===at; }); if(!b){ alert('找不到這份備份'); return; }
       const D=JSON.parse(await bkRead(b));
@@ -2377,10 +2434,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     const k=window._D&&window._D._baseKey;
     if(k){ _base=await getBase(k); if(_base) _baseKey=window._syncBaseKey=k; }
   }catch(e){ console.warn('讀不到同步紀錄：',e); }
+  applyLock(); try{ await loadLock(); }catch(e){ console.warn('讀不到密碼設定：',e); }
   await queueSync();
 
   // 別台裝置一存檔，這裡就同步；從睡眠醒來、切回這一頁、網路恢復時也會先同步
-  onSnapshot(doc(db,'chic lash','data'),function(snap){ if(snap.exists()&&verKey(snap.data())!==_baseKey) queueSync(); },
+  onSnapshot(doc(db,'chic lash',MAIN),function(snap){ if(snap.exists()&&verKey(snap.data())!==_baseKey) queueSync(); },
     function(err){ console.warn('即時監聽失敗：',err); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) queueSync(); });
   window.addEventListener('online',queueSync);
@@ -2453,6 +2511,7 @@ let activeStore='mv';
 // ── FIREBASE SAVE ──
 const saveOnly=()=>{
   if(window._suppressSave)return; // 匯入中心預覽時不要存檔
+  if(!window._canEdit){ if(window._lockedEdit)window._lockedEdit(); return; } // 只看模式：不存檔
   _D._savedAt = Date.now();
   if(window._syncBaseKey)_D._baseKey=window._syncBaseKey; // 這份資料是從哪一版雲端改出來的
   window._lastWrittenSavedAt = _D._savedAt; // 記錄「這是我自己剛存的版本」，即時監聽看到同樣的時間戳記時會略過，不會自己觸發自己重畫
@@ -3308,7 +3367,7 @@ window.renderSqMatchHtml=renderSqMatchHtml;
 //   ② 以前按過「已確認」的日子，差額數字變了 → 自動更新，維持綠色（不用一天一天重按）
 function migrateIpadSq(){
   // 可以重複跑（別台裝置用舊版存回來的資料也會再被整理一次）：只在「確定是多餘的」情況才動
-  if(!_D)return;
+  if(!_D||!window._canEdit)return;
   if(!Array.isArray(window._gcFbAll))return; // iPad 資料還沒載入，等載入後再跑
   var months={};
   Object.keys(_D.gdExplain||{}).forEach(function(m){months[m]=1;});
@@ -12468,7 +12527,7 @@ function loadClockMonth(mo){
 //  上班＝當天第一段上班、下班＝最後一段下班、時數＝打完下班的各段加總、休息不扣（段落之間的空檔就是休息）
 //  老闆手動改過（edited）就不再動它；老闆刪掉的記在 clockSkip，不會再加回來；那天已經有手動記錄的也不另外加
 function syncClockToAtt(mo){
-  if(!window._cloudReady || !window._D) return;
+  if(!window._cloudReady || !window._D || !window._canEdit) return;
   var all = _clockCache[mo]; if(!all) return;
   if(!_D.att) _D.att = {};
   if(!_D.att[mo]) _D.att[mo] = {records:{}, penalties:[]};
@@ -15461,39 +15520,41 @@ function mk2() {
 // Cloud save
 let _ldgSaveTimer = null;
 function ldgCloudSave() {
+  if (!window._canEdit) return;
+  window._ldgPending = true;
   clearTimeout(_ldgSaveTimer);
   _ldgSaveTimer = setTimeout(async function() {
     if (!window._db) return;
     try {
       const { doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-      await setDoc(doc(window._db,'finance','recon_tool'),{
-        ledger: JSON.stringify(ldgData),
-        bankData: JSON.stringify(bnkData),
-        updated: new Date().toISOString()
-      },{merge:true});
+      await setDoc(doc(window._db,'chic lash','recon2'),{ ledger: JSON.stringify(ldgData), bankData: JSON.stringify(bnkData), updated: new Date().toISOString() });
+      window._ldgPending = false;
     } catch(e) { console.warn('ledger save failed',e); }
   }, 800);
 }
 
-// Load from cloud
+// 收支記帳／銀行對帳：即時跟雲端同步（別台一改，這裡就更新，不會拿舊的蓋回去）
+function ldgApply(d) {
+  if (window._ldgPending) return;
+  if (d.ledger) { ldgData = JSON.parse(d.ledger); localStorage.setItem('chic_ldg', d.ledger); }
+  if (d.bankData) { bnkData = JSON.parse(d.bankData); localStorage.setItem('chic_bnk', d.bankData); }
+  if (document.getElementById('page-ledger')?.classList.contains('on')) renderLdgPage();
+  if (document.getElementById('page-bankr')?.classList.contains('on')) renderBnkPage();
+}
 setTimeout(async function() {
   if (!window._db) return;
   try {
-    const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-    const snap = await getDoc(doc(window._db,'finance','recon_tool'));
-    if (snap.exists()) {
-      const d = snap.data();
-      if (d.ledger) { ldgData = JSON.parse(d.ledger); localStorage.setItem('chic_ldg', d.ledger); }
-      if (d.bankData) { bnkData = JSON.parse(d.bankData); localStorage.setItem('chic_bnk', d.bankData); }
-      // Re-render pages that depend on ldgData/bnkData if currently visible
-      if (document.getElementById('page-ledger')?.classList.contains('on')) renderLdgPage();
-      if (document.getElementById('page-bankr')?.classList.contains('on')) renderBnkPage();
-    }
-  } catch(e) {}
+    const { doc, getDoc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    onSnapshot(doc(window._db,'chic lash','recon2'), async function(s) {
+      if (s.exists()) { ldgApply(s.data()); return; }
+      const o = await getDoc(doc(window._db,'finance','recon_tool')); // 還沒搬過來之前，先讀舊位置
+      if (o.exists()) ldgApply(o.data());
+    });
+  } catch(e) { console.warn('收支記帳讀取失敗', e); }
 }, 2000);
 
-function ldgSave() { localStorage.setItem('chic_ldg', JSON.stringify(ldgData)); ldgCloudSave(); }
-function bnkSave() { localStorage.setItem('chic_bnk', JSON.stringify(bnkData)); ldgCloudSave(); }
+function ldgSave() { if(!window._canEdit){ saveOnly(); return; } localStorage.setItem('chic_ldg', JSON.stringify(ldgData)); ldgCloudSave(); }
+function bnkSave() { if(!window._canEdit){ saveOnly(); return; } localStorage.setItem('chic_bnk', JSON.stringify(bnkData)); ldgCloudSave(); }
 
 // ── 收支記帳 ──
 function ldgSetType(t) {
@@ -16014,6 +16075,7 @@ function prGetMonthData(mo) {
 }
 
 function prSave(mo) {
+  if (!window._canEdit) { saveOnly(); return; } // 只看模式
   if (!mo) mo = mk();
   if (!_D.payroll) _D.payroll = {};
   saveOnly();
